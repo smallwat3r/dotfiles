@@ -1,7 +1,7 @@
 # Prompt configuration
 #
-# Minimal prompt with git status, virtualenv indicator, and optional
-# session tags.
+# Minimal prompt with git status, virtualenv indicator, optional
+# session tags, and a timer reporting when and how long each command ran.
 #
 # All dynamic segments are computed in a precmd hook and stored in
 # variables, avoiding subshell forks on each prompt render.
@@ -74,7 +74,40 @@ __prompt_precmd() {
   __ps_git="${paused}%F{yellow} (${branch}${dirty}${root})%f "
 }
 
+# Command timer, preexec stamps the start and precmd reports the finish
+# time and duration. Neither runs for an empty line.
+zmodload zsh/datetime
+
+__prompt_timer_preexec() {
+  __prompt_timer_start=$EPOCHREALTIME
+}
+
+__prompt_timer_precmd() {
+  (( ${+__prompt_timer_start} )) || return
+
+  local -F elapsed=$(( EPOCHREALTIME - __prompt_timer_start ))
+  unset __prompt_timer_start
+
+  local took
+  if (( elapsed < 1 )); then
+    local -i ms=$(( elapsed * 1000 ))
+    took="${ms}ms"
+  elif (( elapsed < 60 )); then
+    local -F 2 secs=$elapsed
+    took="${secs}s"
+  else
+    local -i total=$elapsed
+    local -i h=$(( total / 3600 )) m=$(( total % 3600 / 60 )) s=$(( total % 60 ))
+    if (( h )); then took="${h}h${m}m${s}s"; else took="${m}m${s}s"; fi
+  fi
+
+  print -P "%F{244}[%D{%H:%M:%S}] took ${took}%f"
+}
+
+# __prompt_precmd goes first so it reads the exit status of the command
 autoload -Uz add-zsh-hook
+add-zsh-hook preexec __prompt_timer_preexec
 add-zsh-hook precmd __prompt_precmd
+add-zsh-hook precmd __prompt_timer_precmd
 
 PROMPT='${__ps_err}${__ps_host}${__ps_tag}${__ps_venv}%f%3~%f${__ps_git}%# '
