@@ -67,8 +67,8 @@ ln -s ~/.config/smallwat3r-emacs ~/.emacs.d
 ** Claude airlock
 
 Claude Code runs in a Docker sandbox from [[https://github.com/smallwat3r/claude-airlock][claude-airlock]], used by the Emacs
-config. Its ~bin/~ (~claude-airlock~, ~claude-statusline~) is on the ~PATH~. ~make
-bootstrap~ sets it up, to do it by hand:
+config. Its ~bin/~, with ~claude-airlock~, is on the ~PATH~. ~make bootstrap~ sets
+it up, to do it by hand:
 
 #+begin_src shell
 git clone https://github.com/smallwat3r/claude-airlock.git ~/code/claude-airlock
