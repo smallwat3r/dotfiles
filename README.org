@@ -74,13 +74,10 @@ it up, to do it by hand:
 git clone https://github.com/smallwat3r/claude-airlock.git ~/code/claude-airlock
 #+end_src
 
-Its defaults are in ~.config/claude-airlock/config~, which the launcher reads itself.
-A variable in the environment overrides the file for one run.
-
-Sessions run under [[https://gvisor.dev][gVisor]] by default (~CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet~ in the
-config file). This needs ~runsc~ installed and registered with Docker under that name,
-see ~docs/sandbox.md~ in claude-airlock. ~CLAUDE_AIRLOCK_RUNTIME=runc claude-airlock~
-runs one session under Docker's own runtime.
+Sessions run under [[https://gvisor.dev][gVisor]] by default (~CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet~ in
+~environment.d/claude-airlock.conf~ and ~.zshenv~). This needs ~runsc~ installed and
+registered with Docker under that name, see ~docs/sandbox.md~ in claude-airlock.
+~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one session under Docker's own runtime.
 
 gVisor is not packaged for Fedora and ~make bootstrap~ does not install it. Install the
 latest release by hand (x86_64 and aarch64 only), ~runsc~ and its ~gvisor-bin/~ directory
