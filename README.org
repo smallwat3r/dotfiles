@@ -79,6 +79,10 @@ Sessions run under [[https://gvisor.dev][gVisor]] by default (~CLAUDE_AIRLOCK_RU
 registered with Docker under that name, see ~docs/sandbox.md~ in claude-airlock.
 ~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one session under Docker's own runtime.
 
+Each session runs in a tmux of its own on the host (~CLAUDE_AIRLOCK_TMUX=1~, set in the same
+two places), ~claude-airlock --attach~ reaches it from another terminal, over SSH from the
+phone or the laptop. ~CLAUDE_AIRLOCK_TMUX=0 claude-airlock~ runs one session without it.
+
 gVisor is not packaged for Fedora and ~make bootstrap~ does not install it. Install the
 latest release by hand (x86_64 and aarch64 only), ~runsc~ and its ~gvisor-bin/~ directory
 have to stay next to each other:
