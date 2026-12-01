@@ -9,9 +9,13 @@
 #
 # Terminals running inside Emacs (eat, vterm, term) are left out, there the
 # minibuffer prompt gets cancelled or goes unnoticed, which made pass fail
-# and git fall back to asking for a username and password.
+# and git fall back to asking for a username and password. INSIDE_EMACS is
+# dropped there too, the GUI and curses pinentries have their own Emacs
+# support, and with allow-emacs-pinentry they would still prompt in the
+# minibuffer, which cancels the prompt or sends scdaemon an empty PIN.
 case $INSIDE_EMACS in
-  '' | *,eat* | *vterm* | *,term*) ;;
+  '') ;;
+  *,eat* | *vterm* | *,term*) unset INSIDE_EMACS ;;
   *)
     if [ -S "${TMPDIR:-/tmp}/emacs$(id -u)/pinentry" ] \
        && command -v pinentry-emacs >/dev/null 2>&1; then
