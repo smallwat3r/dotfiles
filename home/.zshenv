@@ -42,16 +42,5 @@ export LANG="en_US.UTF-8"
 export LANGUAGE="en_US.UTF-8"
 export CLICOLOR=1
 
-# claude-airlock defaults, mirrors environment.d/claude-airlock.conf for
-# shells started outside the sway session. The := form keeps a value set
-# for one run, e.g. CLAUDE_AIRLOCK_DOCKER_SOCKET=full claude-airlock. The runtime
-# uses = so that an empty value is kept too, CLAUDE_AIRLOCK_RUNTIME=
-# claude-airlock runs a session under Docker's own runtime, not gVisor.
-export CLAUDE_AIRLOCK_DOCKER_SOCKET="${CLAUDE_AIRLOCK_DOCKER_SOCKET:=1}"
-export CLAUDE_AIRLOCK_NET_FILTER="${CLAUDE_AIRLOCK_NET_FILTER:=0}"
-export CLAUDE_AIRLOCK_CACHE="${CLAUDE_AIRLOCK_CACHE:=1}"
-export CLAUDE_AIRLOCK_LINE_MODE="${CLAUDE_AIRLOCK_LINE_MODE:=1}"
-export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet}"
-
 # private environment overrides
 [[ -f "$HOME/.zshenv.private" ]] && source "$HOME/.zshenv.private"
