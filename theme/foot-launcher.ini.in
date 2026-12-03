@@ -7,3 +7,6 @@ style = beam
 [colors-dark]
 foreground = {{black}}
 background = {{face}}
+# Explicit, otherwise newer foot derives it per cell and can invert it
+# to white.
+cursor = {{face}} {{black}}
