@@ -70,7 +70,7 @@ done
 # Emacs: loaded by early-init.el when present (Linux only)
 mkdir -p home/.config/theme
 {
-  echo ';; Generated from theme/palette by theme/build.sh - do not edit.'
+  echo ';; Generated from theme/palette by theme/build.sh - do not edit. -*- lexical-binding: t -*-'
   echo "(setq sw-font-family \"$font\" sw-font-size $font_size_code)"
 } > home/.config/theme/font.el
 
