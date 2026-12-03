@@ -20,7 +20,7 @@ fonts() { vars | grep '^font'; }
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
   echo '[main]'
   echo "font=$font:size=$font_size_code, Symbols Nerd Font Mono:size=$font_size_code, Twemoji:size=$font_size_code"
-  echo '[colors]'
+  echo '[colors-dark]'
   echo "foreground=$term_fg"
   echo "background=$term_bg"
   echo "selection-foreground=$black"

@@ -4,6 +4,6 @@ font = {{font}}:size={{font_size_code}}, Symbols Nerd Font Mono:size={{font_size
 [cursor]
 style = beam
 
-[colors]
+[colors-dark]
 foreground = {{black}}
 background = {{face}}
