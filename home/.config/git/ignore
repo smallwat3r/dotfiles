@@ -31,9 +31,15 @@ flycheck_*.*
 *.private
 
 # Folders
-**/.claude/
 **/.mypy_cache/
 **/__pycache__/
 **/env/*
 **/node_modules/
 **/venv/*
+
+**/.claude/settings.local.json
+**/.claude/worktrees/
+**/.claude/agent-memory-local/
+**/.claude/scheduled_tasks.json
+**/.claude/scheduled_tasks.lock
+CLAUDE.local.md
