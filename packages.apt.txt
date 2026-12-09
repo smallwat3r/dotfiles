@@ -1,7 +1,7 @@
 # Debian / Raspberry Pi OS (trixie, arm64) counterpart of packages.dnf.txt.
 # Fedora-only or x86-only entries (VirtualBox, steam, displaylink, keybase,
 # ivpn, discord, balena-etcher, radeontop, google-cloud-cli, terraform, typst,
-# uv, qgis, kicad, prusa-slicer, qflipper) are left out. rbw and
+# uv, qgis, kicad, prusa-slicer, qflipper, satty) are left out. rbw and
 # sway-audio-idle-inhibit are not packaged and are built by bootstrap.sh.
 arp-scan                                 Scanning and fingerprinting tool
 aspell                                   Spell checker

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Screenshot to ~/Pictures/Screenshots and the clipboard.
+# Screenshot to ~/Pictures/Screenshots and the clipboard, then open it in
+# Satty when installed. Enter there replaces both with the annotated image,
+# Esc keeps the plain capture (see ~/.config/satty/config.toml).
 # Usage: screenshot full|region|window
 set -euo pipefail
 
@@ -21,3 +23,7 @@ f="$dir/$(date +%Y%m%d-%H%M%S).png"
 
 grim ${geometry:+-g "$geometry"} - | tee "$f" | wl-copy
 notify-send "Screenshot" "$f"
+
+if command -v satty >/dev/null; then
+  exec satty --filename "$f" --output-filename "$f"
+fi

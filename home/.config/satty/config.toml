@@ -1,0 +1,13 @@
+# Satty screenshot annotation, opened by ~/.local/bin/screenshot after each
+# capture. The capture is already saved and copied by then, so Enter
+# replaces both with the annotated image and Esc leaves them as they are.
+
+[general]
+# Fit the window to the image, at most 80% of the monitor
+resize = { mode = "smart" }
+# Hand the image to wl-copy so the clipboard outlives Satty
+copy-command = "wl-copy"
+# Only used when Satty is opened by hand, the script passes its own file
+output-filename = "~/Pictures/Screenshots/%Y%m%d-%H%M%S.png"
+actions-on-enter = ["save-to-clipboard", "save-to-file", "exit"]
+actions-on-escape = ["exit"]

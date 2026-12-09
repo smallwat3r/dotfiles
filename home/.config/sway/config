@@ -9,6 +9,7 @@
 #   - swaylock: screen locker
 #   - swayidle: idle management
 #   - grim/slurp: screenshots
+#   - satty: screenshot annotation
 #   - wf-recorder: screen recording
 #   - wl-clipboard: clipboard utilities (wl-copy, wl-paste)
 #   - cliphist: clipboard history

@@ -113,6 +113,7 @@ qgis                                     A user friendly Open Source Geographic 
 qgis-grass                               GRASS Support Libraries for QGIS
 radeontop                                AMD Radeon video cards monitoring utility
 rbw                                      Unofficial Bitwarden CLI
+satty                                    Screenshot annotation tool (Terra)
 scdoc                                    Tool for generating roff manual pages
 screen                                   A screen manager that supports multiple logins on one terminal
 ShellCheck                               Shell script analysis tool
