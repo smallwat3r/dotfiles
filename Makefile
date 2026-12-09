@@ -39,7 +39,11 @@ ifeq ($(SELINUX),yes)
 endif
 	@echo '$(INFO)** Enabling user services$(SGR0)'
 	@systemctl --user daemon-reload
-	@systemctl --user enable --now emacs.service tailscale-systray.service ssh-agent.socket notes-sync.timer email-sync.timer
+	@systemctl --user enable --now tailscale-systray.service ssh-agent.socket notes-sync.timer email-sync.timer
+	@systemctl --user enable emacs.service
+# An Emacs already serving (a GUI session or a daemon started by ec) owns the
+# server socket, a second daemon would exit and loop until start-limit-hit
+	@emacsclient -e '(progn)' &>/dev/null || systemctl --user start emacs.service
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully linked all dotfiles$(SGR0)'
 
