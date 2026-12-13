@@ -54,6 +54,7 @@ export CLAUDE_AIRLOCK_LINE_MODE="${CLAUDE_AIRLOCK_LINE_MODE:=1}"
 export CLAUDE_AIRLOCK_TMUX="${CLAUDE_AIRLOCK_TMUX:=1}"
 export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet}"
 export CLAUDE_AIRLOCK_EFFORT="${CLAUDE_AIRLOCK_EFFORT:=xhigh}"
+export CLAUDE_AIRLOCK_KEEP_DAYS="${CLAUDE_AIRLOCK_KEEP_DAYS:=90}"
 
 # private environment overrides
 [[ -f "$HOME/.zshenv.private" ]] && source "$HOME/.zshenv.private"
