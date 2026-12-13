@@ -1,0 +1,10 @@
+[server]
+# The packaged default stops at 5%, the GPD panel still dims visibly down
+# to about 1%, and 0 looks the same as 1% so there is nothing to gain below
+min_brightness = 1
+
+# Never show the OSD when the firmware changes the keyboard backlight
+keyboard_backlight = false
+
+# Kept from the packaged /etc/xdg/swayosd/config.toml, which this file replaces
+duration = 1000
