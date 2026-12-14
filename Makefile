@@ -11,6 +11,19 @@ SGR0    := $(shell $(TPUT) sgr0)
 # write into stowed dirs (ssh keys, systemd wants, zwc) never land in the repo
 STOW_OPTS := --verbose=1 --restow --no-folding --target
 
+# home is stowed everywhere, macos on top of it on a Mac, root (system
+# files under /) on Linux only
+UNAME := $(shell uname -s)
+ifeq ($(UNAME),Darwin)
+PACKAGES := home macos
+else
+PACKAGES := home
+endif
+
+# launchd skips links in ~/Library/LaunchAgents, the agents are copied
+LAUNCH_AGENTS := $(wildcard launchd/*.plist)
+AGENTS_DIR := $(HOME)/Library/LaunchAgents
+
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/*)
 
@@ -25,11 +38,25 @@ help: ## Show this help menu and exit
 # SELinux relabelling only applies on Fedora, Debian has no semanage/restorecon
 SELINUX := $(shell command -v selinuxenabled >/dev/null && selinuxenabled && echo yes)
 
-bootstrap: ## Provision a fresh Fedora or Debian install (repos, packages, services, stow)
+bootstrap: ## Provision a fresh Fedora, Debian or macOS install (packages, services, stow)
 	@./bootstrap.sh
 
 stow: _requirements _dirs ## Stow all the dotfiles
-	@stow home $(STOW_OPTS) "$(HOME)"
+	@stow $(PACKAGES) $(STOW_OPTS) "$(HOME)"
+ifeq ($(UNAME),Darwin)
+	@echo '$(INFO)** Loading launch agents$(SGR0)'
+	@mkdir -p '$(AGENTS_DIR)'
+	@for f in $(LAUNCH_AGENTS); do \
+		dst='$(AGENTS_DIR)'/$${f##*/}; \
+		launchctl bootout gui/$$(id -u) "$$dst" 2>/dev/null || true; \
+		install -m 644 "$$f" "$$dst"; \
+		launchctl bootstrap gui/$$(id -u) "$$dst"; \
+	done
+	@echo '$(INFO)** Starting AeroSpace and Emacs$(SGR0)'
+	@if pgrep -x AeroSpace >/dev/null; then aerospace reload-config; \
+		else open -a AeroSpace || echo '$(WARNING)*** AeroSpace is not installed$(SGR0)'; fi
+	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@30
+else
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
 	@sudo stow root $(STOW_OPTS) '/'
 ifeq ($(SELINUX),yes)
@@ -44,31 +71,43 @@ endif
 # An Emacs already serving (a GUI session or a daemon started by ec) owns the
 # server socket, a second daemon would exit and loop until start-limit-hit
 	@emacsclient -e '(progn)' &>/dev/null || systemctl --user start emacs.service
+endif
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully linked all dotfiles$(SGR0)'
 
 unstow: _requirements ## Remove all symlinks
-	@stow -D home $(STOW_OPTS) "$(HOME)"
+	@stow -D $(PACKAGES) $(STOW_OPTS) "$(HOME)"
+ifeq ($(UNAME),Darwin)
+	@echo '$(INFO)** Removing launch agents$(SGR0)'
+	@for f in $(LAUNCH_AGENTS); do \
+		dst='$(AGENTS_DIR)'/$${f##*/}; \
+		launchctl bootout gui/$$(id -u) "$$dst" 2>/dev/null || true; \
+		rm -f "$$dst"; \
+	done
+else
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
 	@sudo stow -D root $(STOW_OPTS) '/'
 ifeq ($(SELINUX),yes)
 	-@sudo semanage fcontext -d -e /etc '$(CURDIR)/root/etc' 2>/dev/null
 	@sudo restorecon -R '$(CURDIR)/root/etc'
 endif
+endif
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully removed all symlinks$(SGR0)'
 
 dry-run: _requirements ## Show what would be linked (no changes made)
 	@echo '$(INFO)** Dry run - no changes will be made$(SGR0)'
-	@stow -n -v2 --restow --no-folding --target "$(HOME)" home 2>&1 || true
+	@stow -n -v2 --restow --no-folding --target "$(HOME)" $(PACKAGES) 2>&1 || true
+ifneq ($(UNAME),Darwin)
 	@stow -n -v2 --restow --no-folding --target '/' root 2>&1 || true
+endif
 
-theme: ## Regenerate app colour and font configs from theme/palette and reload sway
+theme: ## Regenerate app colour and font configs from theme/palette and reload sway or the macOS bar
 	@sh theme/build.sh
 	@echo '$(SUCCESS)*** Theme files regenerated$(SGR0)'
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
-	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root | xargs shellcheck
+	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos | xargs shellcheck
 	@shellcheck home/.local/lib/*.sh
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'

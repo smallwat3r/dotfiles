@@ -67,29 +67,79 @@ for d in gtk-3.0 gtk-4.0; do
   } > "home/.config/$d/font.css"
 done
 
-# Emacs: loaded by early-init.el when present (Linux only)
+# macOS points are logical pixels, where Linux font sizes assume 96 dpi:
+# the same text is 4/3 as many points there
+mac_pt() { awk -v s="$1" 'BEGIN { printf "%d", s * 4 / 3 + 0.5 }'; }
+font_size_mac=$(mac_pt "$font_size")
+font_size_code_mac=$(mac_pt "$font_size_code")
+
+# Emacs: loaded by early-init.el when present
 mkdir -p home/.config/theme
 {
   echo ';; Generated from theme/palette by theme/build.sh - do not edit. -*- lexical-binding: t -*-'
-  echo "(setq sw-font-family \"$font\" sw-font-size $font_size_code)"
+  echo "(setq sw-font-family \"$font\""
+  echo "      sw-font-size (if (eq system-type 'darwin) $font_size_code_mac $font_size_code))"
 } > home/.config/theme/font.el
 
-# Mako, swaylock and the foot launcher profile: render the whole config
-# from a template, substituting {{name}} with the bare hex value.
-subst() { sed "$(vars | sed 's|^\(.*\)=\(.*\)$|s/{{\1}}/\2/g|')" "$1"; }
+# kitty (macOS): included from kitty.conf
+mkdir -p macos/.config/kitty
+{
+  echo '# Generated from theme/palette by theme/build.sh - do not edit.'
+  echo "font_family $font"
+  echo "font_size $font_size_code_mac"
+  echo "foreground #$term_fg"
+  echo "background #$term_bg"
+  echo "selection_foreground #$black"
+  echo "selection_background #$face"
+  vars | while IFS== read -r k v; do
+    case $k in
+      ansi*) echo "color${k#ansi} #$v" ;;
+    esac
+  done
+} > macos/.config/kitty/theme.conf
 
+# SketchyBar (macOS): sourced by sketchybarrc and its plugins, colours as
+# 0xAARRGGBB
+mkdir -p macos/.config/sketchybar
+{
+  echo '# shellcheck shell=bash disable=SC2034'
+  echo '# Generated from theme/palette by theme/build.sh - do not edit.'
+  colours | while IFS== read -r k v; do
+    echo "COLOR_$(echo "$k" | tr '[:lower:]' '[:upper:]')=0xff$v"
+  done
+  echo "FONT='$font'"
+  echo "FONT_SIZE=$font_size_mac"
+} > macos/.config/sketchybar/theme.sh
+
+# Mako, swaylock, the launcher profiles and the window borders: render the
+# whole config from a template, substituting {{name}} with the bare hex
+# value. {{font_size_mac}} and {{font_size_code_mac}} hold the macOS sizes.
+subst_vars() {
+  vars
+  echo "font_size_mac=$font_size_mac"
+  echo "font_size_code_mac=$font_size_code_mac"
+}
+subst() { sed "$(subst_vars | sed 's|^\(.*\)=\(.*\)$|s/{{\1}}/\2/g|')" "$1"; }
+
+# A script keeps its shebang first, and its mode
 render() {
-  { echo "# Generated from theme/$(basename "$1") by theme/build.sh - edit that file instead."
-    subst "$1"
+  {
+    sed -n '1{/^#!/p;}' "$1"
+    echo "# Generated from theme/$(basename "$1") by theme/build.sh - edit that file instead."
+    subst "$1" | sed '1{/^#!/d;}'
   } > "$2"
   if grep -q '{{' "$2"; then
     echo "self-check failed: unresolved placeholder in $2" >&2
     exit 1
   fi
+  if [ -x "$1" ]; then chmod +x "$2"; fi
 }
 render theme/mako.conf.in home/.config/mako/config
 render theme/swaylock.conf.in home/.config/swaylock/config
 render theme/foot-launcher.ini.in home/.config/foot/launcher.ini
+mkdir -p macos/.config/borders
+render theme/kitty-launcher.conf.in macos/.config/kitty/launcher.conf
+render theme/bordersrc.in macos/.config/borders/bordersrc
 
 # Slack: theme string to paste into Preferences -> Themes (no config file exists)
 # Order: column bg, menu hover, active item, active item text,
@@ -101,4 +151,17 @@ echo "#$face,#$shadow,#$navy,#$white,#$shadow,#$black,#$ansi2,#$urgent" \
 # launcher server. Open foot windows and emacs keep the old font until relaunched.
 if [ -n "${SWAYSOCK:-}" ]; then
   swaymsg reload >/dev/null && echo 'sway reloaded'
+fi
+
+# macOS: the bar and the borders take the new colours at once, kitty
+# rereads its config on SIGUSR1. Run bordersrc only to update a running
+# borders, it would stay in the foreground otherwise.
+if [ "$(uname)" = Darwin ]; then
+  if pgrep -x sketchybar >/dev/null; then
+    sketchybar --reload && echo 'sketchybar reloaded'
+  fi
+  if pgrep -x borders >/dev/null; then
+    macos/.config/borders/bordersrc && echo 'borders updated'
+  fi
+  pkill -USR1 -x kitty || true
 fi

@@ -50,6 +50,10 @@ has tmux && cmd="tmux new-session $cmd"
 term="${TERMINAL:-foot}"
 if [[ -n "${SWAYSOCK:-}" ]]; then
     swaymsg exec "$term -e $cmd"
+elif is_macos; then
+    # A new window of the running kitty, AeroSpace puts it on workspace 10
+    # shellcheck disable=SC2086
+    detach kitty --single-instance $cmd
 else
     # shellcheck disable=SC2086
     "$term" -e $cmd &

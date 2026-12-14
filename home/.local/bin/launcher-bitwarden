@@ -6,7 +6,7 @@
 # a field (password, username, or TOTP) to the clipboard. The clipboard
 # is automatically cleared after the first paste for security.
 #
-# Dependencies: rbw, fzf, jq, wl-copy/xclip
+# Dependencies: rbw, fzf, jq, wl-copy/xclip (Linux)
 #
 set -euo pipefail
 

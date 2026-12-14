@@ -5,7 +5,7 @@
 # Interactively select an OATH account from your YubiKey and copy the code
 # to clipboard.
 #
-# Dependencies: fzf, ykman, wl-copy
+# Dependencies: fzf, ykman, wl-copy (Linux)
 #
 set -euo pipefail
 

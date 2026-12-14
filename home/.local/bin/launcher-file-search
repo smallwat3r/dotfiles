@@ -11,10 +11,10 @@ set -euo pipefail
 require fzf rg
 
 excludes=(--glob '!.git/*' --glob '!*.pyc' --glob '!.npm/*' --glob '!.cache/*'
-          --glob '!.local/share/*' --glob '!snap/*')
+          --glob '!.local/share/*' --glob '!snap/*' --glob '!Library/*')
 
 cd "$HOME" || exit 1
 
 target=$(rg --files --hidden "${excludes[@]}" | fzf_pick) || exit 0
 
-[[ -n $target ]] && setsid -f ec "$HOME/$target"
+[[ -n $target ]] && detach ec "$HOME/$target"

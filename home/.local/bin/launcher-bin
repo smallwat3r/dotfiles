@@ -3,12 +3,12 @@
 # launcher-bin - Custom command launcher
 #
 # Interactively select and run a command from PATH, desktop applications,
-# or installed Flatpak apps (via their exported desktop files). Recently
-# used commands are listed first.
+# or installed Flatpak apps (via their exported desktop files), app bundles
+# on macOS. Recently used commands are listed first.
 #
 # Usage: launcher-bin
 #
-# Dependencies: fzf, gtk-launch (optional)
+# Dependencies: fzf, gtk-launch (optional, Linux)
 #
 PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH"
 set -euo pipefail
@@ -20,48 +20,69 @@ require fzf
 HISTORY_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/launcher-bin-history"
 HISTORY_MAX_LINES=50
 
-# Flatpak export dirs included so flatpaks list and launch as desktop apps
-DESKTOP_DIRS=(
-    /usr/share/applications
-    "$HOME/.local/share/applications"
-    /var/lib/flatpak/exports/share/applications
-    "$HOME/.local/share/flatpak/exports/share/applications"
-)
+if is_macos; then
+    APP_EXT=app
+    APP_DIRS=(
+        /Applications
+        /Applications/Utilities
+        /System/Applications
+        /System/Applications/Utilities
+        "$HOME/Applications"
+    )
+else
+    APP_EXT=desktop
+    # Flatpak export dirs included so flatpaks list and launch as desktop apps
+    APP_DIRS=(
+        /usr/share/applications
+        "$HOME/.local/share/applications"
+        /var/lib/flatpak/exports/share/applications
+        "$HOME/.local/share/flatpak/exports/share/applications"
+    )
+fi
 
-is_desktop() {
+# App bundles are directories, desktop entries files
+is_app() {
     local dir
-    for dir in "${DESKTOP_DIRS[@]}"; do
-        [[ -f "$dir/$1.desktop" ]] && return 0
+    for dir in "${APP_DIRS[@]}"; do
+        [[ -e "$dir/$1.$APP_EXT" ]] && return 0
     done
     return 1
 }
 
-run() {
-    history_push "$HISTORY_FILE" "$1" "$HISTORY_MAX_LINES"
-    if is_desktop "$1"; then
+launch_app() {
+    if is_macos; then
+        open -a "$1"
+    else
         # Pass the full file name: gtk-launch only appends ".desktop" when the
         # name lacks it, so an ID like com.bitwarden.desktop would otherwise
         # be looked up verbatim and not found.
         setsid gtk-launch "$1.desktop" >/dev/null 2>&1 &
-    else
-        setsid "$1" >/dev/null 2>&1 &
     fi
 }
 
-list_desktop_apps() {
+run() {
+    history_push "$HISTORY_FILE" "$1" "$HISTORY_MAX_LINES"
+    if is_app "$1"; then
+        launch_app "$1"
+    else
+        detach "$1"
+    fi
+}
+
+list_apps() {
     local dir f base
-    for dir in "${DESKTOP_DIRS[@]}"; do
+    for dir in "${APP_DIRS[@]}"; do
         [[ -d $dir ]] || continue
-        for f in "$dir"/*.desktop; do
-            [[ -f $f ]] || continue
+        for f in "$dir"/*."$APP_EXT"; do
+            [[ -e $f ]] || continue
             base="${f##*/}"
-            echo "${base%.desktop}"
+            echo "${base%."$APP_EXT"}"
         done
     done
 }
 
 list_commands() {
-    { compgen -c; list_desktop_apps; } | sort -u
+    { compgen -c; list_apps; } | sort -u
 }
 
 trap "" HUP

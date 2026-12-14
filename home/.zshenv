@@ -21,9 +21,18 @@ path_prepend() {
   [[ -d $1 ]] && (( ${path[(Ie)$1]} == 0 )) && path=("$1" $path)
 }
 
+# Homebrew on macOS, Apple silicon then Intel. no_global_rcs skips
+# /etc/zprofile, whose path_helper would put it there.
+if [[ $OSTYPE == darwin* ]]; then
+  for __dir in /usr/local/bin /opt/homebrew/sbin /opt/homebrew/bin; do
+    path_prepend "$__dir"
+  done
+fi
+
 # User bin dirs, only added when missing so a parent shell's PATH keeps
 # its order (an activated venv, sshd's environment). The session PATH
-# itself comes from environment.d/10-path.conf.
+# itself comes from environment.d/10-path.conf on Linux, and from the
+# exec settings of aerospace.toml for what AeroSpace starts on macOS.
 for __dir in "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/code/claude-airlock/bin" "$HOME/.emacs.d/bin" "$HOME/.local/bin"; do
   path_prepend "$__dir"
 done
@@ -47,12 +56,17 @@ export CLICOLOR=1
 # for one run, e.g. CLAUDE_AIRLOCK_DOCKER_SOCKET=full claude-airlock. The runtime
 # uses = so that an empty value is kept too, CLAUDE_AIRLOCK_RUNTIME=
 # claude-airlock runs a session under Docker's own runtime, not gVisor.
+# gVisor is Linux only, Docker Desktop on macOS runs its own runtime.
 export CLAUDE_AIRLOCK_DOCKER_SOCKET="${CLAUDE_AIRLOCK_DOCKER_SOCKET:=1}"
 export CLAUDE_AIRLOCK_NET_FILTER="${CLAUDE_AIRLOCK_NET_FILTER:=0}"
 export CLAUDE_AIRLOCK_CACHE="${CLAUDE_AIRLOCK_CACHE:=1}"
 export CLAUDE_AIRLOCK_LINE_MODE="${CLAUDE_AIRLOCK_LINE_MODE:=1}"
 export CLAUDE_AIRLOCK_TMUX="${CLAUDE_AIRLOCK_TMUX:=1}"
-export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet}"
+if [[ $OSTYPE == darwin* ]]; then
+  export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=}"
+else
+  export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet}"
+fi
 export CLAUDE_AIRLOCK_EFFORT="${CLAUDE_AIRLOCK_EFFORT:=xhigh}"
 export CLAUDE_AIRLOCK_KEEP_DAYS="${CLAUDE_AIRLOCK_KEEP_DAYS:=90}"
 export CLAUDE_AIRLOCK_DASHBOARD="${CLAUDE_AIRLOCK_DASHBOARD:=always}"

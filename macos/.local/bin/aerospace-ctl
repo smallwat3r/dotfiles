@@ -1,0 +1,417 @@
+#!/usr/bin/env bash
+#
+# aerospace-ctl - The sway features AeroSpace has no command for
+#
+# Marks, urgency hints, a scratchpad, floating window geometry and the
+# session menu, bound in ~/.config/aerospace/aerospace.toml. Window ids do
+# not outlive a login, so AeroSpace clears the state when it starts.
+#
+# Usage:
+#   aerospace-ctl detected [--mark X] [--urgent]   on-window-detected
+#   aerospace-ctl focus-changed                    on-focus-changed
+#   aerospace-ctl urgent                           print urgent window ids
+#   aerospace-ctl reset                            forget marks and urgency
+#   aerospace-ctl focus-urgent | focus-toggle
+#   aerospace-ctl mark X | unmark | goto X
+#   aerospace-ctl scratchpad move|show
+#   aerospace-ctl workspace next|prev
+#   aerospace-ctl float center|left|right|corner 1-4
+#   aerospace-ctl session lock|logout|reboot|shutdown|confirm-logout
+#
+# Dependencies: aerospace, osascript (float, session), sketchybar and jq
+# (optional, bar refresh and height)
+#
+set -euo pipefail
+
+# Callbacks forward their window or workspace to child processes, and
+# aerospace commands then act on it instead of the focused one. Keep it for
+# the callbacks that need it, every command below names its target.
+context_window="${AEROSPACE_WINDOW_ID:-}"
+unset AEROSPACE_WINDOW_ID AEROSPACE_WORKSPACE
+
+SCRATCHPAD=scratchpad
+STATE="${XDG_CACHE_HOME:-$HOME/.cache}/aerospace-ctl"
+
+die() { echo "${0##*/}: $1" >&2; exit 1; }
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+usage() { sed -n '/^# Usage:/,/^#$/s/^# \{0,3\}//p' "$0" >&2; exit 2; }
+
+init_state() {
+    mkdir -p "${STATE%/*}"
+    mkdir -m 700 "$STATE" 2>/dev/null || true
+    [[ -O $STATE && ! -L $STATE ]] || die "$STATE is not a directory of ours"
+}
+
+# Callbacks run side by side (a new window is detected and focused at once),
+# serialise the read-modify-write of the state files. A lock left behind by
+# a killed run is taken over after two seconds.
+LOCK=
+lock() {
+    local i
+    LOCK="$STATE/lock"
+    for ((i = 0; i < 100; i++)); do
+        mkdir "$LOCK" 2>/dev/null && { trap unlock EXIT; return; }
+        sleep 0.02
+    done
+    trap unlock EXIT
+}
+
+# Once only, the lock may be another run's by the time the EXIT trap fires
+unlock() {
+    if [[ -n $LOCK ]]; then
+        rmdir "$LOCK" 2>/dev/null || true
+        LOCK=
+    fi
+}
+
+# Rewrite a state file through awk, atomically
+# Usage: filter file [awk options] program
+filter() {
+    local file=$1 tmp
+    shift
+    tmp=$(mktemp "$file.XXXXXX")
+    if [[ -f $file ]]; then awk "$@" "$file" > "$tmp"; fi
+    mv -f "$tmp" "$file"
+}
+
+refresh_bar() {
+    if has sketchybar; then sketchybar --trigger aerospace_refresh || true; fi
+}
+
+focused_window() {
+    aerospace list-windows --focused --format '%{window-id}' 2>/dev/null || true
+}
+
+focused_layout() {
+    aerospace list-windows --focused --format '%{window-layout}' 2>/dev/null || true
+}
+
+focused_workspace() { aerospace list-workspaces --focused; }
+
+live_windows() { aerospace list-windows --all --format '%{window-id}'; }
+
+# Urgency: window ids, the latest last
+
+urgent_add() {
+    filter "$STATE/urgent" -v id="$1" '$0 != id'
+    printf '%s\n' "$1" >> "$STATE/urgent"
+}
+
+urgent_del() { filter "$STATE/urgent" -v id="$1" '$0 != id'; }
+
+# Drop the windows that have closed since they were flagged
+urgent_prune() {
+    local live
+    [[ -s $STATE/urgent ]] || return 0
+    live=$(live_windows | tr '\n' ' ')
+    filter "$STATE/urgent" -v live="$live" '
+        BEGIN { n = split(live, ids, " "); for (i = 1; i <= n; i++) alive[ids[i]] }
+        $0 in alive
+    '
+}
+
+# Marks: "mark<TAB>window id", a mark names one window and a window has
+# one mark, as "mark" without --add in sway
+
+mark_set() {
+    filter "$STATE/marks" -F '\t' -v m="$1" -v id="$2" '$1 != m && $2 != id'
+    printf '%s\t%s\n' "$1" "$2" >> "$STATE/marks"
+}
+
+mark_get() {
+    [[ -f $STATE/marks ]] || return 0
+    awk -F '\t' -v m="$1" '$1 == m { print $2; exit }' "$STATE/marks"
+}
+
+mark_del() { filter "$STATE/marks" -F '\t' -v m="$1" '$1 != m'; }
+
+cmd_detected() {
+    local mark="" urgent=""
+    while (($#)); do
+        case $1 in
+            --mark) mark=${2:?--mark needs a name}; shift 2 ;;
+            --urgent) urgent=1; shift ;;
+            *) usage ;;
+        esac
+    done
+    [[ -n $context_window ]] || die "detected runs from on-window-detected"
+
+    lock
+    [[ -z $mark ]] || mark_set "$mark" "$context_window"
+    if [[ -n $urgent && $(focused_window) != "$context_window" ]]; then
+        urgent_add "$context_window"
+    fi
+    unlock
+    refresh_bar
+}
+
+cmd_focus_changed() {
+    if [[ -n $context_window && -s $STATE/urgent ]]; then
+        lock
+        urgent_del "$context_window"
+        urgent_prune
+        unlock
+    fi
+    refresh_bar
+}
+
+cmd_urgent() { [[ ! -f $STATE/urgent ]] || cat "$STATE/urgent"; }
+
+cmd_reset() { rm -f "$STATE/urgent" "$STATE/marks" "$STATE/scratchpad-shown"; }
+
+# sway: [urgent=latest] focus
+cmd_focus_urgent() {
+    local id
+    lock
+    urgent_prune
+    id=$([[ ! -s $STATE/urgent ]] || tail -n 1 "$STATE/urgent")
+    [[ -z $id ]] || urgent_del "$id"
+    unlock
+    [[ -z $id ]] || aerospace focus --window-id "$id"
+}
+
+# sway: focus mode_toggle, between the tiled and floating windows of the
+# workspace
+cmd_focus_toggle() {
+    local focused target
+    focused=$(focused_window)
+    target=$(aerospace list-windows --workspace focused \
+        --format '%{window-id}%{tab}%{window-layout}' |
+        awk -F '\t' -v f="$focused" '
+            { id[++n] = $1; fl[n] = ($2 == "floating"); if ($1 == f) mine = fl[n] }
+            END { for (i = 1; i <= n; i++) if (id[i] != f && fl[i] != mine) { print id[i]; exit } }
+        ')
+    [[ -z $target ]] || aerospace focus --window-id "$target"
+}
+
+cmd_mark() {
+    local id
+    [[ $# -eq 1 ]] || usage
+    id=$(focused_window)
+    [[ -n $id ]] || return 0
+    lock
+    mark_set "$1" "$id"
+    unlock
+}
+
+# sway: unmark, without an argument it clears every mark
+cmd_unmark() { rm -f "$STATE/marks"; }
+
+cmd_goto() {
+    local id
+    [[ $# -eq 1 ]] || usage
+    id=$(mark_get "$1")
+    [[ -n $id ]] || return 0
+    if ! aerospace focus --window-id "$id" 2>/dev/null; then
+        lock
+        mark_del "$1"
+        unlock
+    fi
+}
+
+# The scratchpad is a workspace that no binding shows, its windows float.
+# "show" brings the next one to the focused workspace, or sends the one
+# shown and focused back, as "scratchpad show" in sway.
+cmd_scratchpad() {
+    local id ws shown="" shown_ws="" next
+    case ${1:-} in
+        move)
+            id=$(focused_window)
+            [[ -n $id ]] || return 0
+            aerospace layout --window-id "$id" floating
+            aerospace move-node-to-workspace --window-id "$id" "$SCRATCHPAD"
+            ;;
+        show)
+            ws=$(focused_workspace)
+            [[ ! -f $STATE/scratchpad-shown ]] || shown=$(<"$STATE/scratchpad-shown")
+            if [[ -n $shown ]]; then
+                shown_ws=$(aerospace list-windows --all --format '%{window-id}%{tab}%{workspace}' |
+                    awk -F '\t' -v id="$shown" '$1 == id { print $2 }')
+            fi
+            if [[ -n $shown_ws && $shown_ws != "$SCRATCHPAD" ]]; then
+                if [[ $(focused_window) == "$shown" ]]; then
+                    aerospace move-node-to-workspace --window-id "$shown" "$SCRATCHPAD"
+                else
+                    aerospace move-node-to-workspace --window-id "$shown" "$ws"
+                    aerospace focus --window-id "$shown"
+                fi
+                return
+            fi
+            # Cycle through the hidden windows, from the one after the last
+            # shown
+            next=$(aerospace list-windows --workspace "$SCRATCHPAD" --format '%{window-id}' 2>/dev/null |
+                awk -v last="$shown" '
+                    NR == 1 { first = $0 }
+                    found && !done { print; done = 1 }
+                    $0 == last { found = 1 }
+                    END { if (!done && NR) print first }
+                ')
+            [[ -n $next ]] || return 0
+            aerospace move-node-to-workspace --window-id "$next" "$ws"
+            aerospace focus --window-id "$next"
+            printf '%s\n' "$next" > "$STATE/scratchpad-shown"
+            ;;
+        *) usage ;;
+    esac
+}
+
+# sway: workspace next|prev, through the numbered workspaces in use on any
+# display, leaving out the scratchpad
+cmd_workspace() {
+    case ${1:-} in next | prev) ;; *) usage ;; esac
+    {
+        aerospace list-workspaces --monitor all --empty no
+        focused_workspace
+    } | grep -E '^[0-9]+$' | sort -nu |
+        aerospace workspace --wrap-around --stdin "$1"
+}
+
+bar_height() {
+    local h=
+    if has sketchybar && has jq; then
+        h=$(sketchybar --query bar 2>/dev/null | jq -r '.height // empty' 2>/dev/null || true)
+    fi
+    [[ $h =~ ^[0-9]+$ ]] && printf '%s' "$h" || printf 0
+}
+
+# Place the focused window through System Events, in the work area of its
+# display: below the bar, above the Dock. The first run asks to let
+# AeroSpace control System Events.
+place_window() {
+    osascript -l JavaScript - "$1" "${2:-0}" "$(bar_height)" >/dev/null <<'JS'
+ObjC.import('AppKit');
+
+function run(argv) {
+    const [action, corner, barArg] = argv;
+    const bar = Number(barArg) || 0;
+    const proc = Application('System Events').processes.whose({ frontmost: true })[0];
+    let win;
+    try {
+        win = proc.attributes.byName('AXFocusedWindow').value();
+    } catch (e) {
+        win = proc.windows[0];
+    }
+    const [wx, wy] = win.position();
+    const [ww, wh] = win.size();
+    const area = workArea(wx + ww / 2, wy + wh / 2, bar);
+    const W = area.right - area.left;
+    const H = area.bottom - area.top;
+    let x, y, w = ww, h = wh;
+
+    switch (action) {
+    case 'center':
+        w = W * 0.8; h = H * 0.8;
+        x = area.left + (W - w) / 2; y = area.top + (H - h) / 2;
+        break;
+    case 'left':
+    case 'right':
+        w = W / 2; h = H;
+        x = action === 'left' ? area.left : area.left + W / 2; y = area.top;
+        break;
+    case 'corner':
+        x = corner === '1' || corner === '2' ? area.left : area.right - w;
+        y = corner === '1' || corner === '3' ? area.top : area.bottom - h;
+        break;
+    default:
+        throw new Error('unknown action ' + action);
+    }
+    // Position, size, position: apps clamp a size that would overflow
+    win.position = [Math.round(x), Math.round(y)];
+    win.size = [Math.round(w), Math.round(h)];
+    win.position = [Math.round(x), Math.round(y)];
+}
+
+// AppKit puts the origin at the bottom left of the main display, System
+// Events at its top left
+function workArea(cx, cy, bar) {
+    const screens = $.NSScreen.screens;
+    const mainHeight = screens.objectAtIndex(0).frame.size.height;
+    let pick = $.NSScreen.mainScreen;
+    for (let i = 0; i < screens.count; i++) {
+        const f = screens.objectAtIndex(i).frame;
+        const top = mainHeight - (f.origin.y + f.size.height);
+        if (cx >= f.origin.x && cx < f.origin.x + f.size.width &&
+            cy >= top && cy < top + f.size.height) {
+            pick = screens.objectAtIndex(i);
+            break;
+        }
+    }
+    const f = pick.frame, v = pick.visibleFrame;
+    const screenTop = mainHeight - (f.origin.y + f.size.height);
+    return {
+        left: v.origin.x,
+        right: v.origin.x + v.size.width,
+        top: Math.max(mainHeight - (v.origin.y + v.size.height), screenTop + bar),
+        bottom: mainHeight - v.origin.y,
+    };
+}
+JS
+}
+
+cmd_float() {
+    local layout
+    layout=$(focused_layout)
+    [[ -n $layout ]] || return 0
+    case ${1:-} in
+        center)
+            # sway: floating toggle, 80% of the display, centred
+            if [[ $layout == floating ]]; then
+                aerospace layout tiling
+            else
+                aerospace layout floating
+                place_window center
+            fi
+            ;;
+        left | right)
+            [[ $layout == floating ]] || aerospace layout floating
+            place_window "$1"
+            ;;
+        corner)
+            [[ ${2:-} =~ ^[1-4]$ ]] || usage
+            # As sway, only a floating window moves to a corner
+            [[ $layout != floating ]] || place_window corner "$2"
+            ;;
+        *) usage ;;
+    esac
+}
+
+cmd_session() {
+    case ${1:-} in
+        lock)
+            osascript -e 'tell application "System Events" to keystroke "q" using {control down, command down}' ||
+                pmset displaysleepnow
+            ;;
+        # loginwindow asks first, as swaynag in sway
+        confirm-logout) osascript -e 'tell application "loginwindow" to «event aevtlogo»' ;;
+        logout) osascript -e 'tell application "loginwindow" to «event aevtrlgo»' ;;
+        reboot) osascript -e 'tell application "System Events" to restart' ;;
+        shutdown) osascript -e 'tell application "System Events" to shut down' ;;
+        *) usage ;;
+    esac
+}
+
+main() {
+    local cmd=${1:-}
+    (($#)) && shift
+    init_state
+    case $cmd in
+        detected) cmd_detected "$@" ;;
+        focus-changed) cmd_focus_changed ;;
+        urgent) cmd_urgent ;;
+        reset) cmd_reset ;;
+        focus-urgent) cmd_focus_urgent ;;
+        focus-toggle) cmd_focus_toggle ;;
+        mark) cmd_mark "$@" ;;
+        unmark) cmd_unmark ;;
+        goto) cmd_goto "$@" ;;
+        scratchpad) cmd_scratchpad "$@" ;;
+        workspace) cmd_workspace "$@" ;;
+        float) cmd_float "$@" ;;
+        session) cmd_session "$@" ;;
+        *) usage ;;
+    esac
+}
+
+main "$@"

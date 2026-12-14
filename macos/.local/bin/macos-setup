@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+#
+# macos-setup - System settings for the sway-like desktop on macOS
+#
+# Run by bootstrap.sh, or again by hand to reset the settings. Some take a
+# logout to apply (the menu bar, displays sharing one space).
+#
+# Usage: macos-setup
+#
+set -euo pipefail
+
+[[ $OSTYPE == darwin* ]] || { echo "${0##*/}: macOS only" >&2; exit 1; }
+
+warn() { echo "${0##*/}: $1" >&2; }
+
+# The bar of sway at the top, nothing else: the menu bar and the Dock show
+# only when the pointer reaches them, no desktop icons
+desktop() {
+    defaults write NSGlobalDomain _HideMenuBar -bool true
+    defaults write com.apple.dock autohide -bool true
+    defaults write com.apple.dock autohide-delay -float 0.0001
+    defaults write com.apple.dock show-recents -bool false
+    defaults write com.apple.dock tilesize -int 25
+    defaults write com.apple.finder CreateDesktop -bool false
+    defaults write NSGlobalDomain AppleInterfaceStyle -string 'Light'
+    defaults write NSGlobalDomain AppleHighlightColor -string '0.752941 0.964706 0.678431'
+    defaults -currentHost write -g AppleFontSmoothing -int 1
+    defaults write org.gnu.Emacs AppleFontSmoothing -int 1
+    # Opaque menus and panels, as Windows 95. The domain is protected,
+    # the terminal may need Full Disk Access for it.
+    defaults write com.apple.universalaccess reduceTransparency -bool true ||
+        warn 'reduce transparency: allow the terminal Full Disk Access, or set it in Accessibility -> Display'
+}
+
+# Solid teal, as "output * bg $teal solid_color" in sway
+wallpaper() {
+    local png="${XDG_DATA_HOME:-$HOME/.local/share}/wallpaper/teal.png"
+    local colour
+    colour=$(. "$HOME/.zsh/tools/10-palette.zsh" && printf '%s' "${THEME_TEAL#\#}")
+    [[ $colour =~ ^[0-9a-fA-F]{6}$ ]] || { warn "no teal in the palette, skipping the wallpaper"; return; }
+    mkdir -p "${png%/*}"
+    python3 -I - "$png" "$colour" <<'PY'
+import struct
+import sys
+import zlib
+
+path, colour = sys.argv[1], bytes.fromhex(sys.argv[2])
+size = 16
+
+
+def chunk(kind, data):
+    body = kind + data
+    return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body))
+
+
+rows = b''.join(b'\x00' + colour * size for _ in range(size))
+with open(path, 'wb') as f:
+    f.write(b'\x89PNG\r\n\x1a\n')
+    f.write(chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)))
+    f.write(chunk(b'IDAT', zlib.compress(rows)))
+    f.write(chunk(b'IEND', b''))
+PY
+    osascript - "$png" <<'APPLESCRIPT'
+on run argv
+    tell application "System Events" to tell every desktop to set picture to POSIX file (item 1 of argv)
+end run
+APPLESCRIPT
+}
+
+# AeroSpace: one space spanning the displays, no window management of
+# macOS's own competing with it
+windows() {
+    defaults write com.apple.spaces spans-displays -bool true
+    defaults write com.apple.dock expose-group-apps -bool true
+    defaults write com.apple.dock mru-spaces -bool false
+    defaults write com.apple.WindowManager GloballyEnabled -bool false
+    defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false
+    defaults write com.apple.WindowManager EnableTilingByEdgeDrag -bool false
+    defaults write com.apple.WindowManager EnableTopTilingByEdgeDrag -bool false
+    defaults write com.apple.WindowManager EnableTilingOptionAccelerator -bool false
+    defaults write com.apple.WindowManager EnableTiledWindowMargins -bool false
+    defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false
+    defaults write NSGlobalDomain NSWindowResizeTime -float 0.001
+    # Ctrl-Cmd drags a window from anywhere in it, as floating_modifier
+    defaults write NSGlobalDomain NSWindowShouldDragOnGesture -bool true
+}
+
+# Ctrl with the arrows switches spaces and opens Mission Control, which
+# AeroSpace does without, and shells, fzf and Emacs want those keys
+shortcuts() {
+    local id key
+    # 32/34 Mission Control (up), 33/35 application windows (down),
+    # 79/80 move left a space, 81/82 move right a space
+    for id in 32 34 33 35 79 80 81 82; do
+        case $id in
+            32 | 34) key=126 ;;
+            33 | 35) key=125 ;;
+            79 | 80) key=123 ;;
+            81 | 82) key=124 ;;
+        esac
+        defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
+            "{ enabled = 0; value = { parameters = (65535, $key, 8650752); type = standard; }; }"
+    done
+}
+
+# sway: repeat_delay 200, repeat_rate 30, tap to click, natural scrolling
+# (the macOS default). The values count 15 ms steps.
+input() {
+    defaults write NSGlobalDomain InitialKeyRepeat -int 13
+    defaults write NSGlobalDomain KeyRepeat -int 2
+    defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
+    defaults write com.apple.AppleMultitouchTrackpad Clicking -bool true
+    defaults write com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool true
+    defaults -currentHost write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
+    defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
+    defaults write NSGlobalDomain NSAutomaticCapitalizationEnabled -bool false
+    defaults write NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled -bool false
+    defaults write NSGlobalDomain NSAutomaticDashSubstitutionEnabled -bool false
+    defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
+}
+
+# The folder of the screenshot script, for the Cmd-Shift-3/4/5 ones too
+screenshots() {
+    mkdir -p "$HOME/Pictures/Screenshots"
+    defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots"
+    defaults write com.apple.screencapture disable-shadow -bool true
+}
+
+finder() {
+    defaults write com.apple.finder AppleShowAllFiles -bool true
+    defaults write com.apple.finder ShowStatusBar -bool true
+    defaults write com.apple.finder ShowPathbar -bool true
+    defaults write com.apple.finder _FXShowPosixPathInTitle -bool true
+    defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
+    defaults write com.apple.finder FXPreferredViewStyle -string Nlsv
+    defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+    defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+}
+
+misc() {
+    defaults write NSGlobalDomain com.apple.sound.beep.volume -int 0
+    defaults write NSGlobalDomain com.apple.sound.uiaudio.enabled -int 0
+    defaults write com.apple.ActivityMonitor IconType -int 5
+    defaults write com.apple.ActivityMonitor ShowCategory -int 0
+    defaults write com.apple.ActivityMonitor SortColumn -string 'CPUUsage'
+    defaults write com.apple.ActivityMonitor SortDirection -int 0
+}
+
+desktop
+windows
+shortcuts
+input
+screenshots
+finder
+misc
+wallpaper || warn 'could not set the wallpaper'
+
+/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
+killall Dock Finder SystemUIServer 2>/dev/null || true
+
+echo "Done. Log out and back in for the menu bar and the displays to follow."

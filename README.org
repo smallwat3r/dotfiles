@@ -19,15 +19,16 @@ git clone https://github.com/smallwat3r/dotfiles.git ~/dotfiles
 On a fresh Fedora install, provision everything in one go. This enables the
 third-party repositories, installs the packages listed in ~packages.dnf.txt~ and
 ~packages.flatpak.txt~, enables the system services they need, stows the
-dotfiles and sets up the Emacs config, claude-airlock and firefox-sway (see below). It is safe to
-re-run.
+dotfiles and sets up the Emacs config, claude-airlock and firefox-wm (see below). It is safe to
+re-run. On macOS it installs Homebrew and the ~Brewfile~ instead (see [[*macOS][macOS]]).
 
 #+begin_src shell
 cd ~/dotfiles && make bootstrap
 #+end_src
 
 On an already provisioned machine, just stow the dotfiles (user configs to
-~$HOME~, system configs to ~/~ with sudo):
+~$HOME~, system configs to ~/~ with sudo on Linux, the ~macos~ package on top of
+~home~ on macOS):
 
 #+begin_src shell
 cd ~/dotfiles && make stow
@@ -43,16 +44,53 @@ make help       # list available commands
 
 ** Structure
 
-| Directory | Description                                              |
-|-----------+----------------------------------------------------------|
-| ~home~    | User configs, stowed to ~$HOME~ (zsh, git, sway, etc)    |
-| ~root~    | System configs, stowed to ~/~ with sudo (udev rules, etc) |
+| Directory | Description                                                       |
+|-----------+-------------------------------------------------------------------|
+| ~home~    | User configs, stowed to ~$HOME~ (zsh, git, sway, etc)             |
+| ~root~    | System configs, stowed to ~/~ with sudo on Linux (udev rules, etc) |
+| ~macos~   | macOS configs, stowed to ~$HOME~ on a Mac (AeroSpace, kitty, etc) |
+| ~launchd~ | macOS launch agents, copied to =~/Library/LaunchAgents=           |
+| ~theme~   | The palette and font, ~make theme~ generates the apps' configs    |
 
 These dotfiles target Fedora with sway. Debian is also supported: ~make
 bootstrap~ detects it and installs ~packages.apt.txt~ in place of
 ~packages.dnf.txt~, builds what Debian does not package, and registers a "Sway
 (dotfiles)" login session that loads ~environment.d~ (LightDM does not). The
-macOS configuration was retired, it is preserved at the ~macos-last~ git tag.
+earlier macOS configuration is preserved at the ~macos-last~ git tag.
+
+** macOS
+
+The same workflow and look on a Mac, the sway parts swapped for their macOS
+counterparts:
+
+| Linux               | macOS                                                        |
+|---------------------+--------------------------------------------------------------|
+| sway                | [[https://github.com/nikitabobko/AeroSpace][AeroSpace]], ~macos/.config/aerospace/aerospace.toml~           |
+| waybar              | [[https://github.com/FelixKratz/SketchyBar][SketchyBar]], with the windows of the workspace as sway's tabs  |
+| window borders      | [[https://github.com/FelixKratz/JankyBorders][JankyBorders]]                                                 |
+| foot                | kitty, terminals on workspace 10 running tmux                |
+| foot launcher popup | a kitty panel at the top of the display (~launcher-popup~)   |
+| cliphist            | ~clipboard-watch~, text only                                 |
+| systemd user timers | launch agents (~launchd/~)                                   |
+
+The bindings are sway's key for key, with Option as ~$mod~: on a Mac keyboard
+it sits where Super is on a PC one, and Command keeps the macOS shortcuts. On
+an external PC keyboard, swap Option and Command for that keyboard in System
+Settings, Keyboard, Modifier Keys. Marks, urgency, the scratchpad, floating
+geometry and the session menu, which AeroSpace has no command for, go
+through ~aerospace-ctl~. Focus parent and the pointer reset have no
+counterpart, screen recording is macOS's own (Cmd-Shift-5).
+
+The colours and the font come from ~theme/palette~ as on Linux, ~make theme~
+writes the kitty, SketchyBar and JankyBorders configs too. Font sizes are 4/3
+larger on macOS, whose points are not the 96 dpi ones of Linux.
+
+#+begin_src shell
+cd ~/dotfiles && make bootstrap
+#+end_src
+
+Then by hand: install the MonacoB font, allow AeroSpace under Privacy &
+Security, Accessibility, map Caps Lock to Control, and log out and back in.
 
 ** Emacs
 
@@ -74,8 +112,8 @@ it up, to do it by hand:
 git clone https://github.com/smallwat3r/claude-airlock.git ~/code/claude-airlock
 #+end_src
 
-Sessions run under [[https://gvisor.dev][gVisor]] by default (~CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet~ in
-~environment.d/claude-airlock.conf~ and ~.zshenv~). This needs ~runsc~ installed and
+Sessions run under [[https://gvisor.dev][gVisor]] by default on Linux (~CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet~ in
+~environment.d/claude-airlock.conf~ and ~.zshenv~), under Docker Desktop's own runtime on macOS. This needs ~runsc~ installed and
 registered with Docker under that name, see ~docs/sandbox.md~ in claude-airlock.
 ~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one session under Docker's own runtime.
 
@@ -113,11 +151,11 @@ run the first block again.
 
 ** Firefox
 
-Firefox is stripped down for sway by [[https://github.com/smallwat3r/firefox-sway][firefox-sway]], which also provides the
-~ff-launcher-*~ scripts bound in the sway config. ~make bootstrap~ sets it up, to
+Firefox is stripped down for sway and AeroSpace by [[https://github.com/smallwat3r/firefox-wm][firefox-wm]], which also provides the
+~ff-launcher-*~ scripts bound in the sway and AeroSpace configs. ~make bootstrap~ sets it up, to
 do it by hand:
 
 #+begin_src shell
-git clone https://github.com/smallwat3r/firefox-sway.git ~/code/firefox-sway
-make -C ~/code/firefox-sway install
+git clone https://github.com/smallwat3r/firefox-wm.git ~/code/firefox-wm
+make -C ~/code/firefox-wm install
 #+end_src

@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 #
-# bootstrap.sh - provision a fresh Fedora or Debian install from these dotfiles
+# bootstrap.sh - provision a fresh Fedora, Debian or macOS install from these
+# dotfiles
 #
 # Enables the third-party repositories, installs everything listed in
 # packages.dnf.txt (Fedora) or packages.apt.txt (Debian / Raspberry Pi OS)
-# and packages.flatpak.txt, installs the Ocrab Nerd Font
+# and packages.flatpak.txt, or in the Brewfile on macOS (installing
+# Homebrew first), installs the Ocrab Nerd Font
 # (github.com/smallwat3r/ocrab-font), enables the system services those
-# packages need, stows the dotfiles, then sets up the Emacs config
-# (github.com/smallwat3r/emacs), claude-airlock
-# (github.com/smallwat3r/claude-airlock), firefox-sway
-# (github.com/smallwat3r/firefox-sway) and the QMK CLI. Safe to re-run,
+# packages need, or applies the macOS settings (macos-setup), stows the
+# dotfiles, then sets up the Emacs config (github.com/smallwat3r/emacs),
+# claude-airlock (github.com/smallwat3r/claude-airlock), firefox-wm
+# (github.com/smallwat3r/firefox-wm) and the QMK CLI. Safe to re-run,
 # every step is idempotent.
+#
+# On macOS it starts under the system bash 3.2, keep the shared steps
+# working there.
 #
 # Usage: ./bootstrap.sh
 #
@@ -18,13 +23,17 @@ set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")"
 
-# shellcheck source=/dev/null
-. /etc/os-release
-case "$ID" in
-  fedora) DISTRO=fedora ;;
-  debian|raspbian) DISTRO=debian ;;
-  *) echo "Unsupported distribution: $ID" >&2; exit 1 ;;
-esac
+if [ "$(uname -s)" = Darwin ]; then
+  DISTRO=macos
+else
+  # shellcheck source=/dev/null
+  . /etc/os-release
+  case "$ID" in
+    fedora) DISTRO=fedora ;;
+    debian|raspbian) DISTRO=debian ;;
+    *) echo "Unsupported distribution: $ID" >&2; exit 1 ;;
+  esac
+fi
 
 COPRS=(
   erikreider/swayosd     # swayosd
@@ -40,7 +49,11 @@ REPO_FILES=(
   https://negativo17.org/repos/fedora-multimedia.repo      # steam, displaylink
 )
 
-if [ "$DISTRO" = fedora ]; then
+if [ "$DISTRO" = macos ]; then
+  # Apps rather than services, started by hand once (see the end)
+  SERVICES=()
+  GROUPS_=()
+elif [ "$DISTRO" = fedora ]; then
   SERVICES=(
     clamav-freshclam
     docker
@@ -129,7 +142,30 @@ enable_repos_fedora() {
   done
 }
 
+# The official installer, it installs the Command Line Tools too and asks
+# for the password. Then brew on PATH for the rest of the run.
+install_homebrew() {
+  step 'Installing Homebrew'
+  local brew
+  if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ]; then
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$brew" ]; then
+      eval "$("$brew" shellenv)"
+      break
+    fi
+  done
+  export HOMEBREW_NO_ANALYTICS=1
+}
+
 install_packages() {
+  if [ "$DISTRO" = macos ]; then
+    step 'Installing Homebrew packages'
+    # One cask failing (a download, a licence) leaves the rest installed
+    brew bundle --file=Brewfile || warn 'some Homebrew packages failed, re-run brew bundle'
+    return
+  fi
   if [ "$DISTRO" = debian ]; then
     step 'Installing apt packages'
     # Take the default answer to debconf prompts (e.g. iperf3 asking to
@@ -284,9 +320,13 @@ EOF
 install_fonts() {
   step 'Installing fonts'
   local dir="$HOME/.local/share/fonts"
+  [ "$DISTRO" = macos ] && dir="$HOME/Library/Fonts"
   mkdir -p "$dir"
   curl -fsSL -o "$dir/ocrab-nerd-font.otf" \
     https://github.com/smallwat3r/ocrab-font/releases/latest/download/ocrab-nerd-font.otf
+  # macOS picks up ~/Library/Fonts by itself, the symbols come from the
+  # font-symbols-only-nerd-font cask
+  [ "$DISTRO" = macos ] && return
   if [ "$DISTRO" = debian ] && ! fc-list | grep -q 'Symbols Nerd Font Mono'; then
     # Not packaged on Debian, foot and waybar fall back to it for icons
     local tmp
@@ -297,6 +337,13 @@ install_fonts() {
     rm -rf "$tmp"
   fi
   fc-cache -f "$dir"
+}
+
+# Settings for the sway-like desktop: menu bar and Dock hidden, key
+# repeat, the wallpaper, no competing window management
+configure_macos() {
+  step 'Applying macOS settings'
+  macos/.local/bin/macos-setup
 }
 
 enable_services() {
@@ -314,17 +361,26 @@ stow_dotfiles() {
 
 clone() { [ -d "$2" ] || git clone "https://github.com/smallwat3r/$1.git" "$2"; }
 
+# The Emacs daemon: emacs.service on Linux, brew services on macOS
+emacs_service() {
+  if [ "$DISTRO" = macos ]; then
+    brew services "$1" emacs-plus@30 >/dev/null 2>&1 || true
+  else
+    systemctl --user "$1" emacs.service 2>/dev/null || true
+  fi
+}
+
 install_emacs() {
   step 'Installing Emacs config'
   clone emacs ~/.config/smallwat3r-emacs
-  # make stow enables emacs.service, so an Emacs may already have started
+  # make stow starts the Emacs daemon, so an Emacs may already have started
   # and created an empty ~/.emacs.d by the time we get here. Testing -e
   # alone reads that as "already set up" and skips the symlink, which
   # leaves Emacs running against an empty config, so clear it out first.
   # Debian's native-comp Emacs also writes eln-cache there on startup,
   # which is only a compile cache, so stop the service and drop it too.
   if [ -d ~/.emacs.d ] && [ ! -L ~/.emacs.d ]; then
-    systemctl --user stop emacs.service 2>/dev/null || true
+    emacs_service stop
     rm -rf ~/.emacs.d/eln-cache
   fi
   if [ -d ~/.emacs.d ] && [ ! -L ~/.emacs.d ] && ! rmdir ~/.emacs.d 2>/dev/null; then
@@ -333,9 +389,9 @@ install_emacs() {
   fi
   if [ ! -e ~/.emacs.d ] && [ ! -L ~/.emacs.d ]; then
     ln -s ~/.config/smallwat3r-emacs ~/.emacs.d
-    systemctl --user restart emacs.service 2>/dev/null || true
+    emacs_service restart
   fi
-  # Packages are installed by elpaca on first start, emacs.service is
+  # Packages are installed by elpaca on first start, the daemon is
   # enabled by make stow and does that on next login
 }
 
@@ -348,18 +404,27 @@ install_claude_airlock() {
 }
 
 install_firefox_wm() {
-  step 'Installing firefox-sway'
-  clone firefox-sway ~/code/firefox-sway
-  # firefox-sway links into the default profile, which only exists once
+  step 'Installing firefox-wm'
+  clone firefox-wm ~/code/firefox-wm
+  # firefox-wm links into the default profile, which only exists once
   # Firefox has been started at least once
+  local firefox=firefox
+  [ "$DISTRO" = macos ] && firefox=/Applications/Firefox.app/Contents/MacOS/firefox
   [ -f ~/.mozilla/firefox/profiles.ini ] || \
     [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox/profiles.ini" ] || \
-    firefox --headless --screenshot /dev/null about:blank >/dev/null 2>&1 || true
-  make -C ~/code/firefox-sway install
+    [ -f "$HOME/Library/Application Support/Firefox/profiles.ini" ] || \
+    "$firefox" --headless --screenshot /dev/null about:blank >/dev/null 2>&1 || true
+  make -C ~/code/firefox-wm install
 }
 
 install_qmk() {
   step 'Installing QMK'
+  if [ "$DISTRO" = macos ]; then
+    # The qmk formula (Brewfile) brings the toolchains, macOS needs no
+    # udev rules
+    [ -d ~/qmk_firmware ] || qmk setup -y
+    return
+  fi
   # The toolchains (arm-none-eabi-*, avr-*, dfu-*) come from
   # packages.dnf.txt, the CLI itself is only on PyPI. It installs under
   # ~/.local/lib/python3.X, so re-run this after a Fedora upgrade bumps
@@ -381,17 +446,41 @@ install_qmk() {
   sh ~/qmk_firmware/util/install_udev.sh
 }
 
-enable_repos
-install_packages
-install_fonts
-enable_services
-stow_dotfiles
+if [ "$DISTRO" = macos ]; then
+  install_homebrew
+  install_packages
+  install_fonts
+  stow_dotfiles
+  configure_macos
+else
+  enable_repos
+  install_packages
+  install_fonts
+  enable_services
+  stow_dotfiles
+fi
 install_emacs
 install_claude_airlock
 install_firefox_wm
 install_qmk
 
 step 'Done'
+if [ "$DISTRO" = macos ]; then
+  cat <<'EOF'
+macOS:
+  - copy the MonacoB font into ~/Library/Fonts
+  - allow AeroSpace in System Settings -> Privacy & Security ->
+    Accessibility, then log out and back in (menu bar, one space
+    across the displays)
+  - System Settings -> Keyboard -> Keyboard Shortcuts -> Modifier Keys:
+    Caps Lock to Control, and on an external PC keyboard swap Option
+    and Command, so that its Super key is the AeroSpace modifier
+  - open Docker Desktop, Tailscale and IVPN once to set them up
+  - the first launcher, screenshot or window placement asks to let
+    AeroSpace control System Events, allow it
+
+EOF
+fi
 if [ "$DISTRO" = debian ]; then
   cat <<'EOF'
 Debian / Raspberry Pi OS:
@@ -407,18 +496,18 @@ EOF
 fi
 cat <<'EOF'
 Remaining manual steps:
-  - log out and back in for the new group memberships to apply
-  - yubikey-pam-setup      register the YubiKey for sudo and login
+  - log out and back in for the new group memberships to apply (Linux)
+  - yubikey-pam-setup      register the YubiKey for sudo and login (Linux)
   - tailscale up           join the tailnet
   - git clone https://nas.ts.smallwat3r.com/git/smallwat3r/notes.git ~/notes
                            after the tailnet and a token from `make forgejo-token`
-                           in the homelab repo, notes-sync.timer fails until then
+                           in the homelab repo, notes-sync fails until then
   - git -C ~/notes pull    once, paste the token from `pass show git/nas.ts.smallwat3r.com`,
                            git stores it in ~/.config/git/credentials-nas for the timer
   - git clone https://nas.ts.smallwat3r.com/git/smallwat3r/password-store.git ~/.password-store
                            pass entries, needs the gpg key first
   - rbw login              Bitwarden CLI, used by the launcher
   - keybase login
-  - WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... make -C ~/code/firefox-sway install
+  - WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... make -C ~/code/firefox-wm install
                            install the Tabs to Windows extension from AMO
 EOF

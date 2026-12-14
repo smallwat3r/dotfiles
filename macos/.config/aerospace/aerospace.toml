@@ -1,0 +1,264 @@
+# AeroSpace configuration, the macOS counterpart of ~/.config/sway
+#
+# Bindings follow sway/config.d/05-keybindings.conf key for key, with
+# Option as $mod: on a Mac keyboard it sits two keys left of the space bar,
+# where Super is on a PC keyboard, and Command stays free for the macOS
+# shortcuts (copy, paste, undo...). On an external PC or QMK keyboard, swap
+# Option and Command for that keyboard in System Settings -> Keyboard ->
+# Keyboard Shortcuts -> Modifier Keys, so its Super key lands here too.
+#
+# What AeroSpace has no command for (marks, urgency, scratchpad, floating
+# geometry, session actions) goes through aerospace-ctl in ~/.local/bin.
+#
+# Dependencies (Brewfile):
+#   - kitty: terminal, and the launcher popups (kitten panel)
+#   - sketchybar: status bar, ~/.config/sketchybar
+#   - borders: focused window border, ~/.config/borders/bordersrc
+#   - clipboard-watch, launcher-popup, aerospace-ctl: ~/.local/bin
+
+config-version = 2
+start-at-login = true
+
+# sway/config.d/03-autostart.conf. sketchybar, borders and clipboard-watch
+# do not start a second instance on an AeroSpace restart. Marks and urgency
+# hints name windows by id, which do not outlive a login.
+after-startup-command = [
+    'exec-and-forget aerospace-ctl reset',
+    'exec-and-forget sketchybar',
+    'exec-and-forget borders',
+    'exec-and-forget clipboard-watch',
+]
+
+# sway: workspace_layout tabbed. A horizontal accordion is AeroSpace's
+# tabbed layout, without padding only the focused window shows. The tabs
+# themselves are drawn in sketchybar.
+default-root-container-layout = 'accordion'
+default-root-container-orientation = 'horizontal'
+accordion-padding = 0
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+
+# sway: focus_follows_mouse yes, mouse_warping container
+focus-follows-mouse.enabled = true
+on-focus-changed = [
+    'move-mouse window-lazy-center',
+    'exec-and-forget aerospace-ctl focus-changed',
+]
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# The bar shows workspaces, tabs and the binding mode
+exec-on-workspace-change = ['/bin/bash', '-c', 'sketchybar --trigger aerospace_refresh']
+on-mode-changed = ['exec-and-forget sketchybar --trigger aerospace_refresh']
+
+# Cmd-H hides apps outside of the tiling, sway has nothing like it
+automatically-unhide-macos-hidden-apps = true
+
+key-mapping.preset = 'qwerty'
+
+# sway: gaps 0. The top gap leaves room for sketchybar, keep it equal to
+# the bar height in ~/.config/sketchybar/sketchybarrc. On a MacBook with a
+# notch, windows already start below it: drop the gap for that display
+# with gaps.outer.top = [{ monitor.built-in = 0 }, 20] and set
+# notch_display_height in sketchybarrc to the notch height.
+gaps.inner.horizontal = 0
+gaps.inner.vertical = 0
+gaps.outer.left = 0
+gaps.outer.bottom = 0
+gaps.outer.top = 20
+gaps.outer.right = 0
+
+# Environment of exec-and-forget and the callbacks, as environment.d does
+# for the sway session. bash and the launchers come from Homebrew and
+# ~/.local/bin, macOS's own bash is too old for them.
+[exec]
+    inherit-env-vars = true
+
+[exec.env-vars]
+    PATH = '${HOME}/.local/bin:${HOME}/.emacs.d/bin:${HOME}/code/claude-airlock/bin:${HOME}/go/bin:${HOME}/.cargo/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
+    EDITOR = 'ec'
+    VISUAL = 'ec'
+    TERMINAL = 'kitty'
+
+# sway/config.d/04-rules.conf. The first rule whose 'if' succeeds runs and
+# ends the lookup. Each window opens on the focused workspace unless moved.
+
+# Dialogs and other windows AeroSpace floats on its own are left as they
+# open, so none of the rules below applies to an app's dialogs
+[[on-window-detected]]
+if = 'test %{window-layout} = floating'
+run = 'true'
+
+# Launcher popups (launcher-popup), titled "launcher" as in sway. kitty
+# panels are not windows AeroSpace manages, this keeps them off workspace 10
+# should it ever take one for a window.
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = net.kovidgoyal.kitty && test %{window-title} ~= launcher'
+run = 'layout floating'
+
+# Terminals live on their own workspace, tiled side by side
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = net.kovidgoyal.kitty'
+run = [
+    'move-node-to-workspace 10',
+    'layout h_tiles',
+    'exec-and-forget aerospace-ctl detected --urgent',
+]
+
+# Auto-mark windows and flag them urgent (for the bar alert and $mod+x)
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = org.gnu.Emacs'
+run = 'exec-and-forget aerospace-ctl detected --mark e --urgent'
+
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = com.tinyspeck.slackmacgap'
+run = 'exec-and-forget aerospace-ctl detected --mark s --urgent'
+
+# Screen sharing indicators float
+[[on-window-detected]]
+if = "test %{window-title} ~= 'is sharing your screen'"
+run = 'layout floating'
+
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = org.mozilla.firefox'
+run = 'exec-and-forget aerospace-ctl detected --urgent'
+
+[[on-window-detected]]
+if = "test %{app-name} ~= '^(Bitwarden|Yubico Authenticator|System Settings|Calendar)$'"
+run = 'layout floating'
+
+[mode.main.binding]
+    # General
+    alt-enter = 'exec-and-forget kitty --single-instance --directory ~ tmux'
+    alt-q = 'close'
+    alt-shift-c = [
+        'reload-config',
+        'exec-and-forget sketchybar --reload; ~/.config/borders/bordersrc',
+    ]
+    alt-shift-e = 'exec-and-forget aerospace-ctl session confirm-logout'
+
+    # Custom launchers, height in points as in sway, full width
+    alt-i = 'exec-and-forget launcher-popup 200 launcher-bin'
+    alt-e = 'exec-and-forget launcher-popup 200 launcher-emoji'
+    alt-o = 'exec-and-forget launcher-popup 400 ff-launcher-history'
+    alt-k = 'exec-and-forget launcher-popup 400 launcher-clipboard-history'
+    alt-w = 'exec-and-forget launcher-popup 400 launcher-ssh'
+    alt-comma = 'exec-and-forget launcher-popup 400 launcher-file-search'
+    alt-semicolon = 'exec-and-forget launcher-popup 400 launcher-dir'
+    alt-period = 'exec-and-forget launcher-popup 200 launcher-window'
+    alt-z = 'exec-and-forget launcher-popup 200 launcher-yubikey-otp'
+    alt-b = 'exec-and-forget launcher-popup 300 launcher-bitwarden'
+    alt-u = 'exec-and-forget launcher-popup 200 ff-launcher-bookmarks'
+    alt-d = 'exec-and-forget launcher-popup 20 ff-launcher-search'
+
+    # Focus. sway's $mod+a (focus parent) has no AeroSpace equivalent.
+    ctrl-alt-shift-y = 'focus left'
+    ctrl-alt-shift-n = 'focus down'
+    ctrl-alt-shift-a = 'focus up'
+    ctrl-alt-shift-e = 'focus right'
+    alt-space = 'exec-and-forget aerospace-ctl focus-toggle'
+    alt-x = 'exec-and-forget aerospace-ctl focus-urgent'
+
+    # Move window
+    ctrl-alt-y = 'move left'
+    ctrl-alt-n = 'move down'
+    ctrl-alt-a = 'move up'
+    ctrl-alt-e = 'move right'
+
+    # Workspaces
+    alt-1 = 'workspace 1'
+    alt-2 = 'workspace 2'
+    alt-3 = 'workspace 3'
+    alt-4 = 'workspace 4'
+    alt-5 = 'workspace 5'
+    alt-6 = 'workspace 6'
+    alt-7 = 'workspace 7'
+    alt-8 = 'workspace 8'
+    alt-9 = 'workspace 9'
+    alt-0 = 'workspace 10'
+    alt-tab = 'exec-and-forget aerospace-ctl workspace next'
+    alt-shift-tab = 'exec-and-forget aerospace-ctl workspace prev'
+
+    # Move window to workspace and follow
+    alt-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+    alt-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+    alt-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+    alt-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+    alt-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+    alt-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
+    alt-shift-7 = 'move-node-to-workspace --focus-follows-window 7'
+    alt-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
+    alt-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
+    alt-shift-0 = 'move-node-to-workspace --focus-follows-window 10'
+
+    # Layout (stacking and tabbed are AeroSpace's vertical and horizontal
+    # accordions)
+    alt-c = 'exec-and-forget aerospace-ctl float center'
+    alt-s = 'layout v_accordion'
+    alt-t = 'layout h_accordion'
+    alt-p = 'layout tiles horizontal vertical'
+    alt-f = 'fullscreen'
+    alt-shift-space = 'layout floating tiling'
+
+    # GNOME-style tiling
+    ctrl-alt-shift-left = 'exec-and-forget aerospace-ctl float left'
+    ctrl-alt-shift-right = 'exec-and-forget aerospace-ctl float right'
+    ctrl-alt-shift-up = 'fullscreen'
+    ctrl-alt-shift-down = 'layout floating tiling'
+
+    # Move floating window to corners (1=TL, 2=BL, 3=TR, 4=BR)
+    ctrl-alt-1 = 'exec-and-forget aerospace-ctl float corner 1'
+    ctrl-alt-2 = 'exec-and-forget aerospace-ctl float corner 2'
+    ctrl-alt-3 = 'exec-and-forget aerospace-ctl float corner 3'
+    ctrl-alt-4 = 'exec-and-forget aerospace-ctl float corner 4'
+
+    # Scratchpad
+    alt-shift-minus = 'exec-and-forget aerospace-ctl scratchpad move'
+    alt-minus = 'exec-and-forget aerospace-ctl scratchpad show'
+
+    # Modes
+    alt-r = 'mode resize'
+    alt-m = 'mode mark'
+    alt-quote = 'mode goto'
+    alt-l = 'mode session'
+
+    # Screenshots. A PC keyboard's Print key is F13 on macOS, the built-in
+    # keyboard has Cmd-Shift-3/4/5 (screen recording too), saving to the
+    # same folder (macos-setup).
+    f13 = 'exec-and-forget screenshot region'
+    ctrl-f13 = 'exec-and-forget screenshot window'
+    shift-f13 = 'exec-and-forget screenshot full'
+
+[mode.resize.binding]
+    left = 'resize width -25'
+    down = 'resize height +25'
+    up = 'resize height -25'
+    right = 'resize width +25'
+    enter = 'mode main'
+    esc = 'mode main'
+
+[mode.mark.binding]
+    a = ['exec-and-forget aerospace-ctl mark a', 'mode main']
+    b = ['exec-and-forget aerospace-ctl mark b', 'mode main']
+    c = ['exec-and-forget aerospace-ctl mark c', 'mode main']
+    d = ['exec-and-forget aerospace-ctl mark d', 'mode main']
+    e = ['exec-and-forget aerospace-ctl mark e', 'mode main']
+    u = ['exec-and-forget aerospace-ctl unmark', 'mode main']
+    esc = 'mode main'
+
+[mode.goto.binding]
+    a = ['exec-and-forget aerospace-ctl goto a', 'mode main']
+    b = ['exec-and-forget aerospace-ctl goto b', 'mode main']
+    c = ['exec-and-forget aerospace-ctl goto c', 'mode main']
+    d = ['exec-and-forget aerospace-ctl goto d', 'mode main']
+    e = ['exec-and-forget aerospace-ctl goto e', 'mode main']
+    s = ['exec-and-forget aerospace-ctl goto s', 'mode main']
+    esc = 'mode main'
+
+# Shown in the bar as "(l)ock, (e)xit, (r)eboot, (s)hutdown"
+[mode.session.binding]
+    l = ['exec-and-forget aerospace-ctl session lock', 'mode main']
+    e = ['exec-and-forget aerospace-ctl session logout', 'mode main']
+    r = ['exec-and-forget aerospace-ctl session reboot', 'mode main']
+    s = ['exec-and-forget aerospace-ctl session shutdown', 'mode main']
+    esc = 'mode main'

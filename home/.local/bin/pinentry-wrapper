@@ -24,6 +24,16 @@ case $INSIDE_EMACS in
     ;;
 esac
 
+# macOS: the pinentry-mac dialog. gpg-agent may run without Homebrew in
+# its PATH.
+if [ "$(uname)" = Darwin ]; then
+  for prog in pinentry-mac /opt/homebrew/bin/pinentry-mac /usr/local/bin/pinentry-mac; do
+    if command -v "$prog" >/dev/null 2>&1; then
+      exec "$prog" "$@"
+    fi
+  done
+fi
+
 for prog in pinentry-gnome3 pinentry-gtk-2 pinentry-qt; do
   if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v "$prog" >/dev/null 2>&1; then
     exec "$prog" "$@"

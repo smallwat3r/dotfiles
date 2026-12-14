@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# launcher-popup - Run a launcher in a panel across the top of the display
+#
+# The macOS counterpart of the sway launcher window (a floating foot window
+# at full width): a kitty panel below sketchybar that takes the keyboard
+# and closes with the launcher.
+#
+# Usage: launcher-popup HEIGHT COMMAND [ARGS...]
+#   HEIGHT is in points, as the heights in the sway bindings are in pixels
+#
+# The panels share a kitty instance of their own, apart from the terminals,
+# so that macOS gives focus back to the app under a panel when it closes.
+#
+# Dependencies: kitty, sketchybar and jq (optional, for the bar height)
+#
+set -euo pipefail
+
+die() { echo "${0##*/}: $1" >&2; exit 1; }
+
+(($# >= 2)) && [[ $1 =~ ^[0-9]+$ ]] || die "usage: ${0##*/} HEIGHT COMMAND [ARGS...]"
+height=$1
+shift
+
+# Start below the bar, the panel's margin is taken from its height
+bar=0
+if command -v sketchybar >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    bar=$(sketchybar --query bar 2>/dev/null | jq -r '.height // 0' 2>/dev/null) || true
+    [[ $bar =~ ^[0-9]+$ ]] || bar=0
+fi
+
+# The title tells the panel from a terminal in the AeroSpace rules, as
+# --title=launcher does in sway
+exec kitten panel \
+    --single-instance --instance-group=launcher \
+    --config="$HOME/.config/kitty/launcher.conf" \
+    --edge=top --layer=overlay --focus-policy=exclusive \
+    --lines="$((height + bar))px" --margin-top="$bar" \
+    /bin/sh -c 'printf "\033]2;launcher\007"; exec "$@"' launcher "$@"

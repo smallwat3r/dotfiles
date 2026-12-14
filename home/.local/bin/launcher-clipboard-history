@@ -5,15 +5,16 @@
 # Interactively select an entry from your clipboard history and copy
 # it back to the clipboard.
 #
-# Dependencies: fzf, cliphist, wl-copy
+# Dependencies: fzf, cliphist and wl-copy (sway), clipboard-watch (macOS)
 #
 set -euo pipefail
 
 . "${HOME}/.local/lib/launcher.sh"
 
-require fzf cliphist wl-copy
+require fzf
+is_macos || require cliphist wl-copy
 
-selected="$(cliphist list | fzf_pick_id)" || exit 0
+selected="$(clip_history_list | fzf_pick_id)" || exit 0
 [[ -z "$selected" ]] && exit 0
 
-printf '%s' "$selected" | cliphist decode | wl-copy
+clip_history_decode "$selected" | clip

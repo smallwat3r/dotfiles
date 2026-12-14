@@ -2,8 +2,40 @@
 # Screenshot to ~/Pictures/Screenshots and the clipboard, then open it in
 # Satty when installed. Enter there replaces both with the annotated image,
 # Esc keeps the plain capture (see ~/.config/satty/config.toml).
+# On macOS, screencapture does the selection and there is no Satty step.
 # Usage: screenshot full|region|window
 set -euo pipefail
+
+usage() { echo "Usage: ${0##*/} full|region|window" >&2; exit 1; }
+
+screenshot_macos() {
+  local opts f
+  case "${1:-}" in
+    full) opts=(-m) ;;
+    region) opts=(-i -s) ;;
+    window) opts=(-i -w -o) ;;
+    *) usage ;;
+  esac
+  f="$2"
+  screencapture -x "${opts[@]}" "$f"
+  # Esc during the selection leaves no file
+  [[ -s $f ]] || return 0
+  osascript - "$f" >/dev/null <<'EOF'
+on run argv
+  set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)
+  display notification (item 1 of argv) with title "Screenshot"
+end run
+EOF
+}
+
+dir=~/Pictures/Screenshots
+mkdir -p "$dir"
+f="$dir/$(date +%Y%m%d-%H%M%S).png"
+
+if [[ $OSTYPE == darwin* ]]; then
+  screenshot_macos "${1:-}" "$f"
+  exit
+fi
 
 geometry=
 case "${1:-}" in
@@ -14,12 +46,8 @@ case "${1:-}" in
       | jq -r '.. | select(.pid? and .visible?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"' \
       | slurp)
     ;;
-  *) echo "Usage: ${0##*/} full|region|window" >&2; exit 1 ;;
+  *) usage ;;
 esac
-
-dir=~/Pictures/Screenshots
-mkdir -p "$dir"
-f="$dir/$(date +%Y%m%d-%H%M%S).png"
 
 grim ${geometry:+-g "$geometry"} - | tee "$f" | wl-copy
 notify-send "Screenshot" "$f"

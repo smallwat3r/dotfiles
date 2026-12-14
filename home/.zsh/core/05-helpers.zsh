@@ -13,11 +13,17 @@ has() {
   done
 }
 
+# Operating system checks
+is_macos() { [[ $OSTYPE == darwin* ]] }
+is_linux() { [[ $OSTYPE == linux* ]] }
+
 # Clipboard operations
 # Usage: echo "text" | clip
 clip() {
   if has wl-copy; then
     wl-copy
+  elif has pbcopy; then
+    pbcopy
   elif has xclip; then
     xclip -selection clipboard
   else

@@ -12,12 +12,17 @@ __fzf_source_first() {
   done
 }
 
+# Fedora, Debian, then Homebrew on Apple silicon and Intel
 __fzf_source_first \
   /usr/share/fzf/completion.zsh \
-  /usr/share/fzf/shell/completion.zsh
+  /usr/share/fzf/shell/completion.zsh \
+  /opt/homebrew/opt/fzf/shell/completion.zsh \
+  /usr/local/opt/fzf/shell/completion.zsh
 __fzf_source_first \
   /usr/share/fzf/key-bindings.zsh \
-  /usr/share/fzf/shell/key-bindings.zsh
+  /usr/share/fzf/shell/key-bindings.zsh \
+  /opt/homebrew/opt/fzf/shell/key-bindings.zsh \
+  /usr/local/opt/fzf/shell/key-bindings.zsh
 
 # Ease access of history binding by remapping it. Must run after
 # key-bindings.zsh is sourced, which binds ^R and defines the widget.

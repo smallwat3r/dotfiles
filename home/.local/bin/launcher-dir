@@ -3,20 +3,22 @@
 # launcher-dir - Search and open a directory from home in the file manager
 #
 # Recently opened directories are listed first, then the rest of the tree.
+# Opens in Finder on macOS.
 #
-# Dependencies: fzf, fd, gio
+# Dependencies: fzf, fd, gio (Linux)
 #
 set -euo pipefail
 
 . "${HOME}/.local/lib/launcher.sh"
 
-require fzf fd gio
+require fzf fd
+is_macos || require gio
 
 HISTORY_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/launcher-dir-history"
 HISTORY_MAX_LINES=50
 
 excludes=(--exclude .git --exclude .npm --exclude .cache --exclude .local/share
-          --exclude snap --exclude node_modules)
+          --exclude snap --exclude node_modules --exclude Library)
 
 cd "$HOME" || exit 1
 
@@ -42,4 +44,4 @@ target=$(list_dirs | sed '/^$/d' | fzf_pick) || exit 0
 
 history_push "$HISTORY_FILE" "$target" "$HISTORY_MAX_LINES"
 
-setsid -f gio open "$HOME/$target" >/dev/null 2>&1
+open_path "$HOME/$target"

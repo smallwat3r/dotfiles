@@ -5,7 +5,7 @@
 # Interactively select an emoji and copy it to the clipboard.
 # Recently used emojis are shown first (up to 20 in history).
 #
-# Dependencies: fzf, wl-copy/xclip
+# Dependencies: fzf, wl-copy/xclip (Linux)
 #
 set -euo pipefail
 

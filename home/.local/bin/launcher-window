@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 #
-# launcher-window - Navigate to open windows in Sway
+# launcher-window - Navigate to open windows in Sway or AeroSpace
 #
 # Interactively select from all open windows and focus the selected one.
 # Window titles often include browser tab names, making this useful for
 # tab navigation as well.
 #
-# Dependencies: fzf, swaymsg, jq
+# Dependencies: fzf, swaymsg and jq (sway), aerospace (macOS)
 #
 set -euo pipefail
 
 . "${HOME}/.local/lib/launcher.sh"
 
-require fzf swaymsg jq
+require fzf
+if is_macos; then require aerospace; else require swaymsg jq; fi
 
 list_windows() {
+    if is_macos; then
+        aerospace list-windows --all \
+            --format '%{window-id}%{tab}%{app-name}: %{window-title}'
+        return
+    fi
     swaymsg -t get_tree | jq -r '
         recurse(.nodes[]?, .floating_nodes[]?)
         | select(.type == "con" and .name != null and .name != "")
@@ -22,8 +28,15 @@ list_windows() {
     '
 }
 
+focus_window() {
+    if is_macos; then
+        aerospace focus --window-id "$1"
+    else
+        swaymsg "[con_id=$1] focus"
+    fi
+}
+
 selected="$(list_windows | fzf_pick_id)" || exit 0
 [[ -z "$selected" ]] && exit 0
 
-con_id="${selected%%$'\t'*}"
-swaymsg "[con_id=$con_id] focus"
+focus_window "${selected%%$'\t'*}"
