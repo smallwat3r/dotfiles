@@ -1,7 +1,7 @@
 # Debian / Raspberry Pi OS (trixie, arm64) counterpart of packages.dnf.txt.
 # Fedora-only or x86-only entries (VirtualBox, steam, displaylink, keybase,
 # ivpn, discord, balena-etcher, radeontop, google-cloud-cli, terraform, typst,
-# uv, qgis, kicad, prusa-slicer, qflipper, satty) are left out. rbw and
+# uv, qgis, kicad, prusa-slicer, qflipper, satty) are left out. rbw, foot and
 # sway-audio-idle-inhibit are not packaged and are built by bootstrap.sh.
 arp-scan                                 Scanning and fingerprinting tool
 aspell                                   Spell checker
@@ -34,7 +34,6 @@ firefox                                  Mozilla Firefox Web browser
 flatpak                                  Application deployment framework (installs packages.flatpak.txt)
 fontforge                                Outline and bitmap font editor
 fonts-noto-color-emoji                   Colour emoji font (Twemoji is not packaged)
-foot                                     Fast, lightweight and minimalistic Wayland terminal emulator
 fuzzel                                   App launcher and fuzzy finder for Wayland
 fzf                                      Fuzzy finder (0.60, bootstrap.sh installs a newer one in ~/.local/bin)
 gcc-arm-none-eabi                        GNU GCC for cross-compilation for arm-none-eabi target
@@ -53,6 +52,7 @@ isync                                    Tool to synchronize IMAP4 and Maildir m
 jpegoptim                                Utility to optimize JPEG files
 jq                                       Command-line JSON processor
 kanshi                                   Dynamic display configuration for Wayland
+libfcft-dev                              Font rasteriser headers, pulls in the rest (builds foot)
 libgtk-3-bin                             GTK 3 tools (gtk-launch, used by launcher-bin for desktop apps)
 libnotify-bin                            Desktop notification library (notify-send)
 libpam-u2f                               PAM module for U2F/FIDO2 authentication (YubiKey)
@@ -60,15 +60,17 @@ libpulse-dev                             PulseAudio headers (builds sway-audio-i
 libsystemd-dev                           systemd headers (builds sway-audio-idle-inhibit)
 systemd-dev                              systemd.pc, user unit dir (builds sway-audio-idle-inhibit)
 libtool                                  The GNU Portable Library Tool
-libwayland-dev                           Wayland headers (builds sway-audio-idle-inhibit)
+libwayland-dev                           Wayland headers (builds foot and sway-audio-idle-inhibit)
+libxkbcommon-dev                         Keymap handling headers (builds foot)
 lsof                                     A utility which lists open files on a Linux/UNIX system
 lxpolkit                                 Simple PolicyKit authentication agent
 mako-notifier                            Lightweight Wayland notification daemon
 meson                                    High productivity build system
 msmtp                                    SMTP client
 nautilus                                 File manager for GNOME
+ncurses-term                             Extra terminfo entries (foot, built without its own)
 network-manager-applet                   NetworkManager system tray applet
-ninja-build                              Small build system (builds sway-audio-idle-inhibit)
+ninja-build                              Small build system (builds foot and sway-audio-idle-inhibit)
 nmap                                     Network exploration tool and security scanner (ls-hosts)
 notmuch                                  System for indexing, searching, and tagging email
 nwg-displays                             GUI to manage multiple displays
@@ -81,7 +83,7 @@ pasystray                                PulseAudio/PipeWire system tray applet
 pavucontrol                              Volume control for PulseAudio
 pcscd                                    Smart card daemon, needed by yubikey-manager
 pipx                                     Installs Python CLIs in isolated venvs (qmk)
-pkg-config                               Compiler flag helper (builds sway-audio-idle-inhibit)
+pkg-config                               Compiler flag helper (builds foot and sway-audio-idle-inhibit)
 pngquant                                 PNG quantization tool for reducing image file size
 potrace                                  Transform bitmaps into vector graphics
 protobuf-compiler                        Protocol Buffers compiler
@@ -106,7 +108,7 @@ udiskie                                  Automounter for removable media
 unzip                                    Extracts zip archives (Nerd Font symbols)
 v4l-utils                                Utilities for video4linux and DVB devices
 waybar                                   Customizable Wayland bar for Sway
-wayland-protocols                        Wayland protocol XML (builds sway-audio-idle-inhibit)
+wayland-protocols                        Wayland protocol XML (builds foot and sway-audio-idle-inhibit)
 wdisplays                                GUI display configurator for wlroots compositors
 webp                                     The WebP command line tools
 wev                                      A tool for debugging events on a sway Wayland window

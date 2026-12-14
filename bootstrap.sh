@@ -183,6 +183,7 @@ install_debian_extras() {
     cargo install --locked rbw ||
     warn 'rbw failed to build (Debian rustc may be too old), try rustup'
 
+  install_foot
   install_fzf
   generate_locale
 
@@ -191,6 +192,40 @@ install_debian_extras() {
   [ -e ~/.local/bin/fd ] || ln -s /usr/bin/fdfind ~/.local/bin/fd
 
   install_sway_session
+}
+
+# Debian's foot (1.21 in trixie) rejects the [colors-dark] section the
+# theme generates, which needs 1.25+, so build the upstream release,
+# checksum-verified, into /usr/local against the packaged libraries.
+FOOT_VERSION=1.28.0
+FOOT_SHA256=ee73c292a4b457004b38c2df178eac025ab0b849fdd9e13253c1f8b5cf110710
+
+install_foot() {
+  # The packaged one would shadow it wherever /usr/bin comes first on PATH
+  if dpkg-query -W -f='${Status}' foot 2>/dev/null | grep -q 'ok installed'; then
+    step 'Removing the packaged foot'
+    sudo apt-get remove -y foot
+  fi
+  step 'Building foot'
+  if [ -x /usr/local/bin/foot ] &&
+     [ "$(/usr/local/bin/foot --version | cut -d' ' -f3)" = "$FOOT_VERSION" ]; then
+    return
+  fi
+  local tmp file src
+  tmp=$(mktemp -d)
+  file="foot-$FOOT_VERSION.tar.gz"
+  src="$tmp/foot-$FOOT_VERSION"
+  curl -fsSL -o "$tmp/$file" \
+    "https://codeberg.org/dnkl/foot/releases/download/$FOOT_VERSION/$file"
+  echo "$FOOT_SHA256  $tmp/$file" | sha256sum -c --quiet -
+  tar -xzf "$tmp/$file" -C "$tmp"
+  # nodownload: fail on a missing -dev package rather than fetch fcft or
+  # tllist unverified as subprojects. terminfo comes from ncurses-term.
+  meson setup "$src/build" "$src" --prefix=/usr/local --buildtype=release \
+    --wrap-mode=nodownload -Dterminfo=disabled -Dtests=false
+  ninja -C "$src/build"
+  sudo ninja -C "$src/build" install
+  rm -rf "$tmp"
 }
 
 # Debian's fzf (0.60) rejects the ctrl-left/ctrl-right/ctrl-bs key names
