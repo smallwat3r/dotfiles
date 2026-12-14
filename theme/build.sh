@@ -82,7 +82,6 @@ mkdir -p home/.config/theme
 } > home/.config/theme/font.el
 
 # kitty (macOS): included from kitty.conf
-mkdir -p macos/.config/kitty
 {
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
   echo "font_family $font"
@@ -99,8 +98,7 @@ mkdir -p macos/.config/kitty
 } > macos/.config/kitty/theme.conf
 
 # SketchyBar (macOS): sourced by sketchybarrc and its plugins, colours as
-# 0xAARRGGBB
-mkdir -p macos/.config/sketchybar
+# 0xAARRGGBB, and by the borders' bordersrc
 {
   echo '# shellcheck shell=bash disable=SC2034'
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
@@ -111,35 +109,27 @@ mkdir -p macos/.config/sketchybar
   echo "FONT_SIZE=$font_size_mac"
 } > macos/.config/sketchybar/theme.sh
 
-# Mako, swaylock, the launcher profiles and the window borders: render the
-# whole config from a template, substituting {{name}} with the bare hex
-# value. {{font_size_mac}} and {{font_size_code_mac}} hold the macOS sizes.
-subst_vars() {
-  vars
-  echo "font_size_mac=$font_size_mac"
-  echo "font_size_code_mac=$font_size_code_mac"
+# Mako, swaylock and the launcher profiles: render the whole config from a
+# template, substituting {{name}} with the bare hex value.
+# {{font_size_code_mac}} holds the macOS size.
+subst() {
+  sed "$({ vars; echo "font_size_code_mac=$font_size_code_mac"; } |
+    sed 's|^\(.*\)=\(.*\)$|s/{{\1}}/\2/g|')" "$1"
 }
-subst() { sed "$(subst_vars | sed 's|^\(.*\)=\(.*\)$|s/{{\1}}/\2/g|')" "$1"; }
 
-# A script keeps its shebang first, and its mode
 render() {
-  {
-    sed -n '1{/^#!/p;}' "$1"
-    echo "# Generated from theme/$(basename "$1") by theme/build.sh - edit that file instead."
-    subst "$1" | sed '1{/^#!/d;}'
+  { echo "# Generated from theme/$(basename "$1") by theme/build.sh - edit that file instead."
+    subst "$1"
   } > "$2"
   if grep -q '{{' "$2"; then
     echo "self-check failed: unresolved placeholder in $2" >&2
     exit 1
   fi
-  if [ -x "$1" ]; then chmod +x "$2"; fi
 }
 render theme/mako.conf.in home/.config/mako/config
 render theme/swaylock.conf.in home/.config/swaylock/config
 render theme/foot-launcher.ini.in home/.config/foot/launcher.ini
-mkdir -p macos/.config/borders
 render theme/kitty-launcher.conf.in macos/.config/kitty/launcher.conf
-render theme/bordersrc.in macos/.config/borders/bordersrc
 
 # Slack: theme string to paste into Preferences -> Themes (no config file exists)
 # Order: column bg, menu hover, active item, active item text,

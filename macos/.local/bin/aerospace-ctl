@@ -17,9 +17,10 @@
 #   aerospace-ctl workspace next|prev
 #   aerospace-ctl float center|left|right|corner 1-4
 #   aerospace-ctl session lock|logout|reboot|shutdown|confirm-logout
+#   aerospace-ctl bar-height                       print it, 0 without a bar
 #
-# Dependencies: aerospace, osascript (float, session), sketchybar and jq
-# (optional, bar refresh and height)
+# Dependencies: aerospace, osascript (float, session), sketchybar (optional,
+# bar refresh and height)
 #
 set -euo pipefail
 
@@ -28,6 +29,7 @@ set -euo pipefail
 # the callbacks that need it, every command below names its target.
 context_window="${AEROSPACE_WINDOW_ID:-}"
 unset AEROSPACE_WINDOW_ID AEROSPACE_WORKSPACE
+[[ $context_window =~ ^[0-9]+$ ]] || context_window=
 
 SCRATCHPAD=scratchpad
 STATE="${XDG_CACHE_HOME:-$HOME/.cache}/aerospace-ctl"
@@ -38,42 +40,13 @@ has() { command -v "$1" >/dev/null 2>&1; }
 
 usage() { sed -n '/^# Usage:/,/^#$/s/^# \{0,3\}//p' "$0" >&2; exit 2; }
 
+# A file per entry, so the callbacks running side by side (a new window is
+# detected and focused at once) need no lock: urgent/<window id>, the latest
+# flagged newest, and marks/<mark> holding its window id
 init_state() {
-    mkdir -p "${STATE%/*}"
-    mkdir -m 700 "$STATE" 2>/dev/null || true
+    [[ -d $STATE ]] || { mkdir -p "${STATE%/*}"; mkdir -m 700 "$STATE" 2>/dev/null || true; }
     [[ -O $STATE && ! -L $STATE ]] || die "$STATE is not a directory of ours"
-}
-
-# Callbacks run side by side (a new window is detected and focused at once),
-# serialise the read-modify-write of the state files. A lock left behind by
-# a killed run is taken over after two seconds.
-LOCK=
-lock() {
-    local i
-    LOCK="$STATE/lock"
-    for ((i = 0; i < 100; i++)); do
-        mkdir "$LOCK" 2>/dev/null && { trap unlock EXIT; return; }
-        sleep 0.02
-    done
-    trap unlock EXIT
-}
-
-# Once only, the lock may be another run's by the time the EXIT trap fires
-unlock() {
-    if [[ -n $LOCK ]]; then
-        rmdir "$LOCK" 2>/dev/null || true
-        LOCK=
-    fi
-}
-
-# Rewrite a state file through awk, atomically
-# Usage: filter file [awk options] program
-filter() {
-    local file=$1 tmp
-    shift
-    tmp=$(mktemp "$file.XXXXXX")
-    if [[ -f $file ]]; then awk "$@" "$file" > "$tmp"; fi
-    mv -f "$tmp" "$file"
+    [[ -d $STATE/urgent && -d $STATE/marks ]] || mkdir -p "$STATE/urgent" "$STATE/marks"
 }
 
 refresh_bar() {
@@ -90,86 +63,58 @@ focused_layout() {
 
 focused_workspace() { aerospace list-workspaces --focused; }
 
-live_windows() { aerospace list-windows --all --format '%{window-id}'; }
+# Mark names are file names
+check_mark() { [[ $1 =~ ^[[:alnum:]]+$ ]] || usage; }
 
-# Urgency: window ids, the latest last
-
-urgent_add() {
-    filter "$STATE/urgent" -v id="$1" '$0 != id'
-    printf '%s\n' "$1" >> "$STATE/urgent"
-}
-
-urgent_del() { filter "$STATE/urgent" -v id="$1" '$0 != id'; }
-
-# Drop the windows that have closed since they were flagged
-urgent_prune() {
-    local live
-    [[ -s $STATE/urgent ]] || return 0
-    live=$(live_windows | tr '\n' ' ')
-    filter "$STATE/urgent" -v live="$live" '
-        BEGIN { n = split(live, ids, " "); for (i = 1; i <= n; i++) alive[ids[i]] }
-        $0 in alive
-    '
-}
-
-# Marks: "mark<TAB>window id", a mark names one window and a window has
-# one mark, as "mark" without --add in sway
-
+# A mark names one window and a window has one mark, as "mark" without
+# --add in sway
 mark_set() {
-    filter "$STATE/marks" -F '\t' -v m="$1" -v id="$2" '$1 != m && $2 != id'
-    printf '%s\t%s\n' "$1" "$2" >> "$STATE/marks"
+    local f
+    for f in "$STATE"/marks/*; do
+        if [[ -f $f && $(<"$f") == "$2" ]]; then rm -f "$f"; fi
+    done
+    printf '%s\n' "$2" > "$STATE/marks/$1"
 }
-
-mark_get() {
-    [[ -f $STATE/marks ]] || return 0
-    awk -F '\t' -v m="$1" '$1 == m { print $2; exit }' "$STATE/marks"
-}
-
-mark_del() { filter "$STATE/marks" -F '\t' -v m="$1" '$1 != m'; }
 
 cmd_detected() {
     local mark="" urgent=""
     while (($#)); do
         case $1 in
-            --mark) mark=${2:?--mark needs a name}; shift 2 ;;
+            --mark) mark=${2:?--mark needs a name}; check_mark "$mark"; shift 2 ;;
             --urgent) urgent=1; shift ;;
             *) usage ;;
         esac
     done
     [[ -n $context_window ]] || die "detected runs from on-window-detected"
 
-    lock
     [[ -z $mark ]] || mark_set "$mark" "$context_window"
-    if [[ -n $urgent && $(focused_window) != "$context_window" ]]; then
-        urgent_add "$context_window"
+    if [[ -n $urgent ]]; then
+        # Flag, then look at the focus: focus-changed clears the flag of a
+        # window focused in between
+        touch "$STATE/urgent/$context_window"
+        [[ $(focused_window) != "$context_window" ]] || rm -f "$STATE/urgent/$context_window"
     fi
-    unlock
     refresh_bar
 }
 
 cmd_focus_changed() {
-    if [[ -n $context_window && -s $STATE/urgent ]]; then
-        lock
-        urgent_del "$context_window"
-        urgent_prune
-        unlock
-    fi
+    [[ -z $context_window ]] || rm -f "$STATE/urgent/$context_window"
     refresh_bar
 }
 
-cmd_urgent() { [[ ! -f $STATE/urgent ]] || cat "$STATE/urgent"; }
+# Newest first. A window closed unfocused stays listed until focus-urgent
+# passes it or the next login.
+cmd_urgent() { ls -t "$STATE/urgent"; }
 
-cmd_reset() { rm -f "$STATE/urgent" "$STATE/marks" "$STATE/scratchpad-shown"; }
+cmd_reset() { rm -f "$STATE"/urgent/* "$STATE"/marks/* "$STATE/scratchpad-shown"; }
 
 # sway: [urgent=latest] focus
 cmd_focus_urgent() {
     local id
-    lock
-    urgent_prune
-    id=$([[ ! -s $STATE/urgent ]] || tail -n 1 "$STATE/urgent")
-    [[ -z $id ]] || urgent_del "$id"
-    unlock
-    [[ -z $id ]] || aerospace focus --window-id "$id"
+    while IFS= read -r id; do
+        rm -f "$STATE/urgent/$id"
+        aerospace focus --window-id "$id" 2>/dev/null && return
+    done < <(cmd_urgent)
 }
 
 # sway: focus mode_toggle, between the tiled and floating windows of the
@@ -189,26 +134,19 @@ cmd_focus_toggle() {
 cmd_mark() {
     local id
     [[ $# -eq 1 ]] || usage
+    check_mark "$1"
     id=$(focused_window)
-    [[ -n $id ]] || return 0
-    lock
-    mark_set "$1" "$id"
-    unlock
+    [[ -z $id ]] || mark_set "$1" "$id"
 }
 
 # sway: unmark, without an argument it clears every mark
-cmd_unmark() { rm -f "$STATE/marks"; }
+cmd_unmark() { rm -f "$STATE"/marks/*; }
 
 cmd_goto() {
-    local id
     [[ $# -eq 1 ]] || usage
-    id=$(mark_get "$1")
-    [[ -n $id ]] || return 0
-    if ! aerospace focus --window-id "$id" 2>/dev/null; then
-        lock
-        mark_del "$1"
-        unlock
-    fi
+    check_mark "$1"
+    [[ -f $STATE/marks/$1 ]] || return 0
+    aerospace focus --window-id "$(<"$STATE/marks/$1")" 2>/dev/null || rm -f "$STATE/marks/$1"
 }
 
 # The scratchpad is a workspace that no binding shows, its windows float.
@@ -268,19 +206,21 @@ cmd_workspace() {
         aerospace workspace --wrap-around --stdin "$1"
 }
 
-bar_height() {
-    local h=
-    if has sketchybar && has jq; then
-        h=$(sketchybar --query bar 2>/dev/null | jq -r '.height // empty' 2>/dev/null || true)
+cmd_bar_height() {
+    local bar
+    bar=$(sketchybar --query bar 2>/dev/null) || bar=
+    if [[ $bar =~ \"height\":\ *([0-9]+) ]]; then
+        echo "${BASH_REMATCH[1]}"
+    else
+        echo 0
     fi
-    [[ $h =~ ^[0-9]+$ ]] && printf '%s' "$h" || printf 0
 }
 
 # Place the focused window through System Events, in the work area of its
 # display: below the bar, above the Dock. The first run asks to let
 # AeroSpace control System Events.
 place_window() {
-    osascript -l JavaScript - "$1" "${2:-0}" "$(bar_height)" >/dev/null <<'JS'
+    osascript -l JavaScript - "$1" "${2:-0}" "$(cmd_bar_height)" >/dev/null <<'JS'
 ObjC.import('AppKit');
 
 function run(argv) {
@@ -410,6 +350,7 @@ main() {
         workspace) cmd_workspace "$@" ;;
         float) cmd_float "$@" ;;
         session) cmd_session "$@" ;;
+        bar-height) cmd_bar_height ;;
         *) usage ;;
     esac
 }

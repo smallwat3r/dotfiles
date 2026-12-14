@@ -12,7 +12,6 @@ set -euo pipefail
 . "${HOME}/.local/lib/launcher.sh"
 
 require fzf fd
-is_macos || require gio
 
 HISTORY_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/launcher-dir-history"
 HISTORY_MAX_LINES=50

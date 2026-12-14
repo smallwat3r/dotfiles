@@ -49,11 +49,8 @@ REPO_FILES=(
   https://negativo17.org/repos/fedora-multimedia.repo      # steam, displaylink
 )
 
-if [ "$DISTRO" = macos ]; then
-  # Apps rather than services, started by hand once (see the end)
-  SERVICES=()
-  GROUPS_=()
-elif [ "$DISTRO" = fedora ]; then
+# Linux only, macOS has apps rather than services (see the end)
+if [ "$DISTRO" = fedora ]; then
   SERVICES=(
     clamav-freshclam
     docker
@@ -410,9 +407,7 @@ install_firefox_wm() {
   # Firefox has been started at least once
   local firefox=firefox
   [ "$DISTRO" = macos ] && firefox=/Applications/Firefox.app/Contents/MacOS/firefox
-  [ -f ~/.mozilla/firefox/profiles.ini ] || \
-    [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox/profiles.ini" ] || \
-    [ -f "$HOME/Library/Application Support/Firefox/profiles.ini" ] || \
+  ( . "$HOME/code/firefox-wm/scripts/ff-launcher-lib.sh" && ff_root_dir ) >/dev/null 2>&1 || \
     "$firefox" --headless --screenshot /dev/null about:blank >/dev/null 2>&1 || true
   make -C ~/code/firefox-wm install
 }

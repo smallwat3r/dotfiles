@@ -56,7 +56,7 @@ done
 sketchybar --add item aerospace left \
     --set aerospace drawing=off updates=on update_freq=3 \
     script="MAX_TABS=$MAX_TABS $PLUGIN_DIR/aerospace.sh" \
-    --subscribe aerospace aerospace_refresh front_app_switched system_woke
+    --subscribe aerospace aerospace_refresh system_woke
 
 # Right, from the edge inwards: clock, battery, yubikey, network, system.
 # The battery and yubikey plugins hide their separators with them.
@@ -88,6 +88,6 @@ sketchybar --add item netinfo right \
 separator netinfo
 
 sketchybar --add item sysinfo right \
-    --set sysinfo update_freq=5 script="$PLUGIN_DIR/sysinfo.sh"
+    --set sysinfo update_freq=5 script="NCPU=$(sysctl -n hw.ncpu) $PLUGIN_DIR/sysinfo.sh"
 
 sketchybar --update

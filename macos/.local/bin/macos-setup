@@ -39,27 +39,7 @@ wallpaper() {
     colour=$(. "$HOME/.zsh/tools/10-palette.zsh" && printf '%s' "${THEME_TEAL#\#}")
     [[ $colour =~ ^[0-9a-fA-F]{6}$ ]] || { warn "no teal in the palette, skipping the wallpaper"; return; }
     mkdir -p "${png%/*}"
-    python3 -I - "$png" "$colour" <<'PY'
-import struct
-import sys
-import zlib
-
-path, colour = sys.argv[1], bytes.fromhex(sys.argv[2])
-size = 16
-
-
-def chunk(kind, data):
-    body = kind + data
-    return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body))
-
-
-rows = b''.join(b'\x00' + colour * size for _ in range(size))
-with open(path, 'wb') as f:
-    f.write(b'\x89PNG\r\n\x1a\n')
-    f.write(chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)))
-    f.write(chunk(b'IDAT', zlib.compress(rows)))
-    f.write(chunk(b'IEND', b''))
-PY
+    magick -size 16x16 "xc:#$colour" "$png" &&
     osascript - "$png" <<'APPLESCRIPT'
 on run argv
     tell application "System Events" to tell every desktop to set picture to POSIX file (item 1 of argv)
@@ -88,18 +68,12 @@ windows() {
 # Ctrl with the arrows switches spaces and opens Mission Control, which
 # AeroSpace does without, and shells, fzf and Emacs want those keys
 shortcuts() {
-    local id key
-    # 32/34 Mission Control (up), 33/35 application windows (down),
-    # 79/80 move left a space, 81/82 move right a space
-    for id in 32 34 33 35 79 80 81 82; do
-        case $id in
-            32 | 34) key=126 ;;
-            33 | 35) key=125 ;;
-            79 | 80) key=123 ;;
-            81 | 82) key=124 ;;
-        esac
-        defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
-            "{ enabled = 0; value = { parameters = (65535, $key, 8650752); type = standard; }; }"
+    local pair
+    # id:arrow key code, 32/34 Mission Control (up), 33/35 application
+    # windows (down), 79/80 move left a space, 81/82 move right a space
+    for pair in 32:126 34:126 33:125 35:125 79:123 80:123 81:124 82:124; do
+        defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "${pair%:*}" \
+            "{ enabled = 0; value = { parameters = (65535, ${pair#*:}, 8650752); type = standard; }; }"
     done
 }
 

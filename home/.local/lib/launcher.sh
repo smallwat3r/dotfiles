@@ -10,8 +10,6 @@ has() { command -v "$1" >/dev/null 2>&1; }
 
 require() { for cmd in "$@"; do has "$cmd" || die "$cmd is required"; done; }
 
-is_macos() { [[ $OSTYPE == darwin* ]]; }
-
 # Start a program outside of the launcher's session, which ends with the
 # launcher window, SIGHUP with it
 # Usage: detach command [args...]
@@ -23,23 +21,18 @@ detach() {
     fi
 }
 
-# Open a file or directory in its default application
-open_path() {
-    if is_macos; then open "$1"; else detach gio open "$1"; fi
-}
-
 # FZF configuration
 
 FZF_BIND="ctrl-left:backward-word,ctrl-right:forward-word,ctrl-bs:backward-kill-word,home:first,end:last"
+FZF_COLORS="bg:#222222,fg:#bbbbbb,bg+:#005577,fg+:#eeeeee,hl:#eeeeee,hl+:#eeeeee,pointer:#eeeeee,prompt:#eeeeee,info:#eeeeee,gutter:#222222"
 
-# Desktop palette on sway and macOS (THEME_* from theme/palette), dark
-# elsewhere
-if [[ -n "${SWAYSOCK:-}" ]] || is_macos; then
+# The desktop palette (THEME_* from theme/palette) in place of the dark one
+use_palette() {
     . "${HOME}/.zsh/tools/10-palette.zsh"
     FZF_COLORS="bg:$THEME_FACE,fg:$THEME_BLACK,bg+:$THEME_NAVY,fg+:$THEME_WHITE,hl:$THEME_NAVY:bold,hl+:$THEME_GOLD,pointer:$THEME_BLACK,prompt:$THEME_BLACK,info:$THEME_BLACK,gutter:$THEME_FACE,query:$THEME_BLACK"
-else
-    FZF_COLORS="bg:#222222,fg:#bbbbbb,bg+:#005577,fg+:#eeeeee,hl:#eeeeee,hl+:#eeeeee,pointer:#eeeeee,prompt:#eeeeee,info:#eeeeee,gutter:#222222"
-fi
+}
+
+[[ -z "${SWAYSOCK:-}" ]] || use_palette
 
 # FZF picker with standard options
 # Usage: fzf_pick [prompt] [extra fzf options...]
@@ -58,82 +51,98 @@ fzf_pick_id() {
     fzf_pick "${1:-}" --delimiter=$'\t' --with-nth=2..
 }
 
-# Clipboard operations: wl-copy on sway, the pasteboard on macOS
+# Desktop operations, for sway. launcher-macos.sh, from the macos package,
+# redefines them on a Mac.
 
-# pbcopy reads text in the encoding of the locale, which apps started by
-# AeroSpace do not have
-clip() {
-    if is_macos; then LC_CTYPE=UTF-8 pbcopy; else wl-copy; fi
+# Open a file or directory in its default application
+open_path() {
+    require gio
+    detach gio open "$1"
 }
 
-# Empty the clipboard. On macOS, given the change count of a copy, only if
-# nothing was copied since.
-# Usage: clip_wipe [change count]
-clip_wipe() {
-    if is_macos; then
-        osascript -l JavaScript -e '
-            ObjC.import("AppKit");
-            function run(argv) {
-                const pb = $.NSPasteboard.generalPasteboard;
-                if (!argv[0] || pb.changeCount === Number(argv[0])) pb.clearContents;
-            }' "${1:-}" >/dev/null
+clip() { wl-copy; }
+
+# Empty the clipboard. clip_clear passes on its second argument.
+clip_wipe() { wl-copy --clear; }
+
+# Copy content and auto-clear after delay
+# Usage: echo "secret" | clip_secure [delay]
+clip_secure() {
+    clip
+    clip_clear "${1:-45}"
+}
+
+# Clipboard history manager, with cliphist's list and decode
+# shellcheck disable=SC2034
+CLIPHIST=cliphist
+
+# Windows as "id<TAB>app: title" lines
+window_list() {
+    require swaymsg jq
+    swaymsg -t get_tree | jq -r '
+        recurse(.nodes[]?, .floating_nodes[]?)
+        | select(.type == "con" and .name != null and .name != "")
+        | "\(.id)\t\(.app_id // .window_properties.class // "unknown"): \(.name)"
+    '
+}
+
+window_focus() { swaymsg "[con_id=$1] focus"; }
+
+# Desktop applications, by the name of their entry. Flatpak export dirs
+# included so flatpaks list and launch as desktop apps.
+APP_EXT=desktop
+APP_DIRS=(
+    /usr/share/applications
+    "$HOME/.local/share/applications"
+    /var/lib/flatpak/exports/share/applications
+    "$HOME/.local/share/flatpak/exports/share/applications"
+)
+
+# Pass the full file name: gtk-launch only appends ".desktop" when the name
+# lacks it, so an ID like com.bitwarden.desktop would otherwise be looked up
+# verbatim and not found.
+app_launch() { detach gtk-launch "$1.desktop"; }
+
+# Run a command in a new terminal window
+# Usage: terminal_run command [args...]
+terminal_run() {
+    local term="${TERMINAL:-foot}"
+    if [[ -n "${SWAYSOCK:-}" ]]; then
+        swaymsg exec "$term -e $*"
     else
-        wl-copy --clear
+        "$term" -e "$@" &
+        disown
     fi
 }
+
+# Built on the desktop operations, for both
 
 # Empty the clipboard after a delay, in the background. Ignores SIGHUP,
 # the launcher window closes long before.
-# Usage: clip_clear [delay] [change count]
+# Usage: clip_clear [delay] [argument of clip_wipe]
 clip_clear() {
-    local delay="${1:-45}" count="${2:-}"
-    (trap '' HUP; sleep "$delay"; clip_wipe "$count") </dev/null >/dev/null 2>&1 &
+    (trap '' HUP; sleep "${1:-45}"; clip_wipe "${2:-}") </dev/null >/dev/null 2>&1 &
 }
 
-# Copy content and auto-clear after delay. On macOS the copy is marked
-# concealed (nspasteboard.org) before it holds the secret, clipboard
-# managers such as clipboard-watch leave it out.
-# Usage: echo "secret" | clip_secure [delay]
-clip_secure() {
-    local delay="${1:-45}" count=""
-    if is_macos; then
-        count=$(osascript -l JavaScript -e '
-            ObjC.import("AppKit");
-            const data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
-            const text = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding);
-            const pb = $.NSPasteboard.generalPasteboard;
-            pb.clearContents;
-            pb.setStringForType("", "org.nspasteboard.ConcealedType");
-            pb.setStringForType(text, $.NSPasteboardTypeString);
-            pb.changeCount;')
-    else
-        clip
-    fi
-    clip_clear "$delay" "$count"
+app_list() {
+    local dir f base
+    for dir in "${APP_DIRS[@]}"; do
+        [[ -d $dir ]] || continue
+        for f in "$dir"/*."$APP_EXT"; do
+            [[ -e $f ]] || continue
+            base="${f##*/}"
+            echo "${base%."$APP_EXT"}"
+        done
+    done
 }
 
-# Clipboard history, newest first as "id<TAB>preview" lines: cliphist on
-# sway, the store of clipboard-watch on macOS
-
-CLIP_HISTORY="${XDG_CACHE_HOME:-$HOME/.cache}/clipboard-history"
-
-clip_history_list() {
-    if is_macos; then
-        [[ ! -f $CLIP_HISTORY/index ]] || cat "$CLIP_HISTORY/index"
-    else
-        cliphist list
-    fi
-}
-
-# Print the entry of a line of clip_history_list
-clip_history_decode() {
-    if is_macos; then
-        local id="${1%%$'\t'*}"
-        [[ $id =~ ^[0-9]+$ && -f $CLIP_HISTORY/$id ]] || return 1
-        cat "$CLIP_HISTORY/$id"
-    else
-        printf '%s' "$1" | cliphist decode
-    fi
+# -e as app bundles are directories
+is_app() {
+    local dir
+    for dir in "${APP_DIRS[@]}"; do
+        [[ -e "$dir/$1.$APP_EXT" ]] && return 0
+    done
+    return 1
 }
 
 # History files: most recent first, deduplicated, capped
@@ -156,3 +165,7 @@ history_merge() {
     # Dedupe the history too, files written by older versions hold repeats
     awk '!seen[$0]++' "$1" -
 }
+
+if [[ -r "${HOME}/.local/lib/launcher-macos.sh" ]]; then
+    . "${HOME}/.local/lib/launcher-macos.sh"
+fi

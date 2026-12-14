@@ -25,7 +25,8 @@ LAUNCH_AGENTS := $(wildcard launchd/*.plist)
 AGENTS_DIR := $(HOME)/Library/LaunchAgents
 
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
-    $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/*)
+    $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
+    macos/.zsh/tools/*.zsh)
 
 .PHONY: help bootstrap stow unstow dry-run theme lint _dirs _requirements
 
@@ -108,7 +109,7 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
 	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos | xargs shellcheck
-	@shellcheck home/.local/lib/*.sh
+	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
 

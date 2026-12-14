@@ -11,10 +11,9 @@ set -euo pipefail
 
 . "${HOME}/.local/lib/launcher.sh"
 
-require fzf
-is_macos || require cliphist wl-copy
+require fzf "$CLIPHIST"
 
-selected="$(clip_history_list | fzf_pick_id)" || exit 0
+selected="$("$CLIPHIST" list | fzf_pick_id)" || exit 0
 [[ -z "$selected" ]] && exit 0
 
-clip_history_decode "$selected" | clip
+printf '%s' "$selected" | "$CLIPHIST" decode | clip

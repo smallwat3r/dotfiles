@@ -13,10 +13,6 @@ has() {
   done
 }
 
-# Operating system checks
-is_macos() { [[ $OSTYPE == darwin* ]] }
-is_linux() { [[ $OSTYPE == linux* ]] }
-
 # Clipboard operations
 # Usage: echo "text" | clip
 clip() {

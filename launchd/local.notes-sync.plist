@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Commit and push ~/notes to Forgejo, every 15 minutes (notes-sync.timer).
-     Copied to ~/Library/LaunchAgents by make stow on macOS, launchd does
-     not load a link there. Like systemd, launchd never starts a run while
-     the last one is still going. -->
+<!-- Commit and push ~/notes to Forgejo, every 15 minutes (notes-sync.timer). -->
 <plist version="1.0">
 <dict>
     <key>Label</key>

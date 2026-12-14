@@ -44,18 +44,7 @@ selected="$(list_hosts | fzf_pick_id)" || exit 0
 host="${selected%%$'\t'*}"
 
 # Run ssh inside a fresh tmux session when tmux is available
-cmd="ssh $host"
-has tmux && cmd="tmux new-session $cmd"
+cmd=(ssh "$host")
+has tmux && cmd=(tmux new-session "${cmd[@]}")
 
-term="${TERMINAL:-foot}"
-if [[ -n "${SWAYSOCK:-}" ]]; then
-    swaymsg exec "$term -e $cmd"
-elif is_macos; then
-    # A new window of the running kitty, AeroSpace puts it on workspace 10
-    # shellcheck disable=SC2086
-    detach kitty --single-instance $cmd
-else
-    # shellcheck disable=SC2086
-    "$term" -e $cmd &
-    disown
-fi
+terminal_run "${cmd[@]}"

@@ -1,14 +1,9 @@
 #!/bin/bash
-# Generated from theme/bordersrc.in by theme/build.sh - edit that file instead.
 # JankyBorders, sway's "default_border pixel 2" with the client colours:
-# navy around the focused window, the face grey around the others.
-# AeroSpace runs borders at startup, which runs this file, and this file
-# again on $mod+Shift+c: a second borders updates the one running.
-options=(
-    style=square
-    width=2.0
-    hidpi=on
-    active_color=0xff000080
-    inactive_color=0xffc0c0c0
-)
-borders "${options[@]}"
+# navy around the focused window, the face grey around the others, as
+# theme/build.sh writes them for sketchybar. AeroSpace runs borders at
+# startup, which runs this file, and this file again on $mod+Shift+c: a
+# second borders updates the one running.
+. "$HOME/.config/sketchybar/theme.sh"
+borders style=square width=2.0 hidpi=on \
+    active_color="$COLOR_NAVY" inactive_color="$COLOR_FACE"

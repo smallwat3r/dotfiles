@@ -2,6 +2,9 @@
 # Pinentry wrapper - prompts inside Emacs when called from it, otherwise
 # uses GUI when available, falls back to curses.
 
+# gpg-agent may run without Homebrew in its PATH (macOS)
+PATH=$PATH:/opt/homebrew/bin:/usr/local/bin
+
 # Emacs sets INSIDE_EMACS for its subprocesses and pinentry.el listens on
 # this socket, so gpg prompts land in the minibuffer (git commit -S from
 # magit, sw-claude-commit re-signing). Skipped when the socket is absent
@@ -24,14 +27,9 @@ case $INSIDE_EMACS in
     ;;
 esac
 
-# macOS: the pinentry-mac dialog. gpg-agent may run without Homebrew in
-# its PATH.
-if [ "$(uname)" = Darwin ]; then
-  for prog in pinentry-mac /opt/homebrew/bin/pinentry-mac /usr/local/bin/pinentry-mac; do
-    if command -v "$prog" >/dev/null 2>&1; then
-      exec "$prog" "$@"
-    fi
-  done
+# macOS: the pinentry-mac dialog
+if command -v pinentry-mac >/dev/null 2>&1; then
+  exec pinentry-mac "$@"
 fi
 
 for prog in pinentry-gnome3 pinentry-gtk-2 pinentry-qt; do

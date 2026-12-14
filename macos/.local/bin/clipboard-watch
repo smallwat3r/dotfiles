@@ -6,18 +6,20 @@
 # Copies marked concealed or transient (password managers, the launchers'
 # secrets, see nspasteboard.org) are left out. Text only.
 #
-# Usage: clipboard-watch     started by AeroSpace, one per user
+# Usage: clipboard-watch          watch, run by launchd (local.clipboard-watch)
+#        clipboard-watch list     print the history as "id<TAB>preview" lines
+#        clipboard-watch decode   print the entry of a line of list read on stdin
 #
 # The store, private to the user: ${XDG_CACHE_HOME:-~/.cache}/clipboard-history
-# with a file per entry and an index of "id<TAB>preview" lines.
+# with a file per entry and the index list prints.
 #
 set -euo pipefail
 
 STORE="${XDG_CACHE_HOME:-$HOME/.cache}/clipboard-history"
 MAX_ITEMS=750
 POLL_SECONDS=0.5
-# osascript is restarted every half hour, giving back what the bridge to
-# AppKit holds on to
+# A watch lasts half an hour, osascript gives back what its bridge to AppKit
+# holds on to when it exits, and launchd starts the next one
 POLL_ROUNDS=3600
 
 die() { echo "${0##*/}: $1" >&2; exit 1; }
@@ -27,26 +29,21 @@ mkdir -p "${STORE%/*}"
 mkdir -m 700 "$STORE" 2>/dev/null || true
 [[ -O $STORE && ! -L $STORE ]] || die "$STORE is not a directory of ours"
 
-lock="$STORE/.lock"
-
-watcher_running() {
-    local pid
-    pid=$(cat "$lock/pid" 2>/dev/null) || return 1
-    [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null &&
-        ps -p "$pid" -o command= | grep -q clipboard-watch
+list() {
+    [[ ! -f $STORE/index ]] || cat "$STORE/index"
 }
 
-if ! mkdir "$lock" 2>/dev/null; then
-    # Give a watcher starting alongside the time to write its pid
-    sleep 0.5
-    watcher_running && exit 0
-    rm -rf "$lock"
-    mkdir "$lock" 2>/dev/null || exit 0
-fi
+decode() {
+    local line id
+    IFS= read -r line || true
+    id=${line%%$'\t'*}
+    [[ $id =~ ^[0-9]+$ && -f $STORE/$id ]] || die "no entry for '$id'"
+    cat "$STORE/$id"
+}
 
-# Polls the change count of the pasteboard, prints the last one seen
-watcher_js() {
-    cat <<'JS'
+# Polls the change count of the pasteboard
+watch() {
+    exec osascript -l JavaScript - "$STORE" "$MAX_ITEMS" "$POLL_SECONDS" "$POLL_ROUNDS" <<'JS'
 ObjC.import('AppKit');
 
 const SKIP_TYPES = [
@@ -98,9 +95,9 @@ function record(store, max, text) {
 }
 
 function run(argv) {
-    const [store, max, poll, rounds, lastArg] = argv;
+    const [store, max, poll, rounds] = argv;
     const pb = $.NSPasteboard.generalPasteboard;
-    let last = Number(lastArg);
+    let last = -1;
     for (let i = 0; i < Number(rounds); i++) {
         const count = pb.changeCount;
         if (count !== last) {
@@ -118,30 +115,11 @@ function run(argv) {
         }
         delay(Number(poll));
     }
-    return String(last);
 }
 JS
 }
 
-echo $$ > "$lock/pid"
-child=""
-stop() {
-    [[ -z $child ]] || kill "$child" 2>/dev/null || true
-    exit 0
-}
-trap 'rm -rf "$lock"' EXIT
-trap stop INT TERM HUP
-
-count=-1
-while :; do
-    watcher_js | osascript -l JavaScript - "$STORE" "$MAX_ITEMS" "$POLL_SECONDS" \
-        "$POLL_ROUNDS" "$count" > "$lock/count" &
-    child=$!
-    if wait "$child"; then
-        count=$(<"$lock/count")
-        [[ $count =~ ^-?[0-9]+$ ]] || count=-1
-    else
-        sleep 5
-    fi
-    child=""
-done
+case ${1:-watch} in
+    watch | list | decode) "${1:-watch}" ;;
+    *) die "usage: ${0##*/} [list|decode]" ;;
+esac

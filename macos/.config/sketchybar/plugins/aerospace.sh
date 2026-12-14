@@ -2,8 +2,8 @@
 #
 # Workspaces, binding mode and tabs, from AeroSpace: sway/workspaces,
 # sway/mode and the tab bar of sway's tabbed layout. Runs on aerospace_refresh
-# (workspace, focus and mode changes, see aerospace.toml) and every few
-# seconds for the window titles.
+# (focus, workspace and mode changes, see aerospace.toml) and every few
+# seconds for the window titles. MAX_TABS comes from sketchybarrc.
 #
 # The tabs list the windows of the focused workspace in the order they
 # opened, AeroSpace does not tell the order of its tree.
@@ -12,23 +12,36 @@ set -u
 
 . "$CONFIG_DIR/theme.sh"
 
-MAX_TABS=${MAX_TABS:-12}
 SESSION_HELP='(l)ock, (e)xit, (r)eboot, (s)hutdown'
 
-focused_ws=$(aerospace list-workspaces --focused 2>/dev/null) || exit 0
-occupied=$(aerospace list-workspaces --monitor all --empty no)
+# The focused window and its workspace, or the focused workspace when empty
+focused_id='' focused_ws=''
+IFS=$'\t' read -r focused_id focused_ws < <(aerospace list-windows --focused \
+    --format '%{window-id}%{tab}%{workspace}' 2>/dev/null)
+[[ -n $focused_ws ]] || focused_ws=$(aerospace list-workspaces --focused 2>/dev/null) || exit 0
 mode=$(aerospace list-modes --current)
-focused_id=$(aerospace list-windows --focused --format '%{window-id}' 2>/dev/null)
-urgent_ws=$(
-    aerospace list-windows --all --format '%{window-id}%{tab}%{workspace}' |
-        awk -F '\t' 'NR == FNR { u[$0]; next } $1 in u { print $2 }' \
-            <("$HOME/.local/bin/aerospace-ctl" urgent 2>/dev/null) -
-)
+
+declare -A occupied=() urgent=()
+while read -r ws; do
+    occupied[$ws]=1
+done < <(aerospace list-workspaces --monitor all --empty no)
+
+# The workspaces of the urgent windows, the windows looked up only when some
+# are flagged
+urgent_ids=$("$HOME/.local/bin/aerospace-ctl" urgent 2>/dev/null)
+if [[ -n $urgent_ids ]]; then
+    declare -A flagged=()
+    for id in $urgent_ids; do flagged[$id]=1; done
+    while IFS=$'\t' read -r id ws; do
+        [[ -z ${flagged[$id]:-} ]] || urgent[$ws]=1
+    done < <(aerospace list-windows --all --format '%{window-id}%{tab}%{workspace}')
+fi
 
 # sway's title_format rules
+# Usage: tab_label var app title
 tab_label() {
-    local app=$1 title=$2 icon
-    case $app in
+    local icon
+    case $2 in
         Firefox) icon='🦊' ;;
         Emacs) icon='🐃' ;;
         Slack) icon='💬' ;;
@@ -37,12 +50,10 @@ tab_label() {
         Calendar) icon='📅' ;;
         'Yubico Authenticator') icon='🔑' ;;
         Finder) icon='📁' ;;
-        *) printf '%s :: %s' "$app" "$title"; return ;;
+        *) printf -v "$1" '%s :: %s' "$2" "$3"; return ;;
     esac
-    printf '%s %s' "$icon" "$title"
+    printf -v "$1" '%s %s' "$icon" "$3"
 }
-
-in_list() { grep -qxF -- "$1" <<<"$2"; }
 
 args=()
 
@@ -52,11 +63,11 @@ for ws in 1 2 3 4 5 6 7 8 9 10; do
         args+=(--set "space.$ws" drawing=on label.color="$COLOR_BLACK"
             background.drawing=on background.color="$COLOR_HIGHLIGHT"
             background.border_color="$COLOR_SHADOW")
-    elif in_list "$ws" "$urgent_ws"; then
+    elif [[ -n ${urgent[$ws]:-} ]]; then
         args+=(--set "space.$ws" drawing=on label.color="$COLOR_WHITE"
             background.drawing=on background.color="$COLOR_URGENT"
             background.border_color="$COLOR_URGENT")
-    elif in_list "$ws" "$occupied"; then
+    elif [[ -n ${occupied[$ws]:-} ]]; then
         args+=(--set "space.$ws" drawing=on label.color="$COLOR_BLACK"
             background.drawing=off)
     else
@@ -80,7 +91,8 @@ while IFS=$'\t' read -r id app title; do
     else
         colours=(background.color="$COLOR_SHADOW" label.color="$COLOR_FACE")
     fi
-    args+=(--set "tab.$i" drawing=on label="$(tab_label "$app" "$title")"
+    tab_label label "$app" "$title"
+    args+=(--set "tab.$i" drawing=on label="$label"
         "${colours[@]}" click_script="aerospace focus --window-id $id")
 done < <(aerospace list-windows --workspace focused \
     --format '%{window-id}%{tab}%{app-name}%{tab}%{window-title}' | sort -n)

@@ -13,30 +13,9 @@ set -euo pipefail
 . "${HOME}/.local/lib/launcher.sh"
 
 require fzf
-if is_macos; then require aerospace; else require swaymsg jq; fi
 
-list_windows() {
-    if is_macos; then
-        aerospace list-windows --all \
-            --format '%{window-id}%{tab}%{app-name}: %{window-title}'
-        return
-    fi
-    swaymsg -t get_tree | jq -r '
-        recurse(.nodes[]?, .floating_nodes[]?)
-        | select(.type == "con" and .name != null and .name != "")
-        | "\(.id)\t\(.app_id // .window_properties.class // "unknown"): \(.name)"
-    '
-}
-
-focus_window() {
-    if is_macos; then
-        aerospace focus --window-id "$1"
-    else
-        swaymsg "[con_id=$1] focus"
-    fi
-}
-
-selected="$(list_windows | fzf_pick_id)" || exit 0
+windows=$(window_list)
+selected="$(fzf_pick_id <<<"$windows")" || exit 0
 [[ -z "$selected" ]] && exit 0
 
-focus_window "${selected%%$'\t'*}"
+window_focus "${selected%%$'\t'*}"

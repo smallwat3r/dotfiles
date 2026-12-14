@@ -12,7 +12,7 @@
 # The panels share a kitty instance of their own, apart from the terminals,
 # so that macOS gives focus back to the app under a panel when it closes.
 #
-# Dependencies: kitty, sketchybar and jq (optional, for the bar height)
+# Dependencies: kitty, aerospace-ctl (the bar height)
 #
 set -euo pipefail
 
@@ -23,17 +23,11 @@ height=$1
 shift
 
 # Start below the bar, the panel's margin is taken from its height
-bar=0
-if command -v sketchybar >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-    bar=$(sketchybar --query bar 2>/dev/null | jq -r '.height // 0' 2>/dev/null) || true
-    [[ $bar =~ ^[0-9]+$ ]] || bar=0
-fi
+bar=$(aerospace-ctl bar-height)
 
-# The title tells the panel from a terminal in the AeroSpace rules, as
-# --title=launcher does in sway
 exec kitten panel \
     --single-instance --instance-group=launcher \
     --config="$HOME/.config/kitty/launcher.conf" \
     --edge=top --layer=overlay --focus-policy=exclusive \
     --lines="$((height + bar))px" --margin-top="$bar" \
-    /bin/sh -c 'printf "\033]2;launcher\007"; exec "$@"' launcher "$@"
+    "$@"

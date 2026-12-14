@@ -14,19 +14,19 @@
 #   - kitty: terminal, and the launcher popups (kitten panel)
 #   - sketchybar: status bar, ~/.config/sketchybar
 #   - borders: focused window border, ~/.config/borders/bordersrc
-#   - clipboard-watch, launcher-popup, aerospace-ctl: ~/.local/bin
+#   - launcher-popup, aerospace-ctl: ~/.local/bin
 
 config-version = 2
 start-at-login = true
 
-# sway/config.d/03-autostart.conf. sketchybar, borders and clipboard-watch
-# do not start a second instance on an AeroSpace restart. Marks and urgency
-# hints name windows by id, which do not outlive a login.
+# sway/config.d/03-autostart.conf, the clipboard history is a launch agent
+# (launchd/). sketchybar and borders do not start a second instance on an
+# AeroSpace restart. Marks and urgency hints name windows by id, which do not
+# outlive a login.
 after-startup-command = [
     'exec-and-forget aerospace-ctl reset',
     'exec-and-forget sketchybar',
     'exec-and-forget borders',
-    'exec-and-forget clipboard-watch',
 ]
 
 # sway: workspace_layout tabbed. A horizontal accordion is AeroSpace's
@@ -36,10 +36,8 @@ default-root-container-layout = 'accordion'
 default-root-container-orientation = 'horizontal'
 accordion-padding = 0
 
-enable-normalization-flatten-containers = true
-enable-normalization-opposite-orientation-for-nested-containers = true
-
-# sway: focus_follows_mouse yes, mouse_warping container
+# sway: focus_follows_mouse yes, mouse_warping container. A workspace
+# change is a focus change too, focus-changed refreshes the bar.
 focus-follows-mouse.enabled = true
 on-focus-changed = [
     'move-mouse window-lazy-center',
@@ -47,38 +45,30 @@ on-focus-changed = [
 ]
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
-# The bar shows workspaces, tabs and the binding mode
-exec-on-workspace-change = ['/bin/bash', '-c', 'sketchybar --trigger aerospace_refresh']
+# The bar shows the binding mode
 on-mode-changed = ['exec-and-forget sketchybar --trigger aerospace_refresh']
 
 # Cmd-H hides apps outside of the tiling, sway has nothing like it
 automatically-unhide-macos-hidden-apps = true
 
-key-mapping.preset = 'qwerty'
-
-# sway: gaps 0. The top gap leaves room for sketchybar, keep it equal to
-# the bar height in ~/.config/sketchybar/sketchybarrc. On a MacBook with a
-# notch, windows already start below it: drop the gap for that display
-# with gaps.outer.top = [{ monitor.built-in = 0 }, 20] and set
+# sway: gaps 0, AeroSpace's default. The top gap leaves room for
+# sketchybar, keep it equal to the bar height in
+# ~/.config/sketchybar/sketchybarrc. On a MacBook with a notch, windows
+# already start below it: drop the gap for that display with
+# gaps.outer.top = [{ monitor.built-in = 0 }, 20] and set
 # notch_display_height in sketchybarrc to the notch height.
-gaps.inner.horizontal = 0
-gaps.inner.vertical = 0
-gaps.outer.left = 0
-gaps.outer.bottom = 0
 gaps.outer.top = 20
-gaps.outer.right = 0
 
-# Environment of exec-and-forget and the callbacks, as environment.d does
-# for the sway session. bash and the launchers come from Homebrew and
-# ~/.local/bin, macOS's own bash is too old for them.
-[exec]
-    inherit-env-vars = true
-
+# Environment of exec-and-forget and the callbacks, on top of AeroSpace's
+# own, as environment.d does for the sway session. bash and the launchers
+# come from Homebrew and ~/.local/bin, macOS's own bash is too old for them.
+# Apps started from the Dock have no locale, pbcopy and the like would read
+# text as ASCII.
 [exec.env-vars]
     PATH = '${HOME}/.local/bin:${HOME}/.emacs.d/bin:${HOME}/code/claude-airlock/bin:${HOME}/go/bin:${HOME}/.cargo/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
+    LANG = 'en_US.UTF-8'
     EDITOR = 'ec'
     VISUAL = 'ec'
-    TERMINAL = 'kitty'
 
 # sway/config.d/04-rules.conf. The first rule whose 'if' succeeds runs and
 # ends the lookup. Each window opens on the focused workspace unless moved.
@@ -88,13 +78,6 @@ gaps.outer.right = 0
 [[on-window-detected]]
 if = 'test %{window-layout} = floating'
 run = 'true'
-
-# Launcher popups (launcher-popup), titled "launcher" as in sway. kitty
-# panels are not windows AeroSpace manages, this keeps them off workspace 10
-# should it ever take one for a window.
-[[on-window-detected]]
-if = 'test %{app-bundle-id} = net.kovidgoyal.kitty && test %{window-title} ~= launcher'
-run = 'layout floating'
 
 # Terminals live on their own workspace, tiled side by side
 [[on-window-detected]]
