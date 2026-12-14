@@ -9,7 +9,10 @@ SGR0    := $(shell $(TPUT) sgr0)
 
 # --no-folding keeps every directory real under the target, so files apps
 # write into stowed dirs (ssh keys, systemd wants, zwc) never land in the repo
-STOW_OPTS := --verbose=1 --restow --no-folding --target
+# Finder drops .DS_Store into any dir it opens, in the packages they would
+# clash with the ones already under ~ and abort the whole stow
+STOW_IGNORE := --ignore='\.DS_Store'
+STOW_OPTS := --verbose=1 --restow --no-folding $(STOW_IGNORE) --target
 
 # home is stowed everywhere, macos on top of it on a Mac, root (system
 # files under /) on Linux only
@@ -98,9 +101,9 @@ endif
 
 dry-run: _requirements ## Show what would be linked (no changes made)
 	@echo '$(INFO)** Dry run - no changes will be made$(SGR0)'
-	@stow -n -v2 --restow --no-folding --target "$(HOME)" $(PACKAGES) 2>&1 || true
+	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target "$(HOME)" $(PACKAGES) 2>&1 || true
 ifneq ($(UNAME),Darwin)
-	@stow -n -v2 --restow --no-folding --target '/' root 2>&1 || true
+	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target '/' root 2>&1 || true
 endif
 
 theme: ## Regenerate app colour and font configs from theme/palette and reload sway or the macOS bar

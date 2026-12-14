@@ -36,3 +36,6 @@ known_hosts.*
 **/.config/fcitx5/conf/cached_layouts
 **/.config/fcitx5/conf/notifications.conf
 **/.config/gtk-3.0/bookmarks
+
+# Finder metadata
+.DS_Store
