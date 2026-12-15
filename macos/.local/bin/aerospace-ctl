@@ -11,6 +11,7 @@
 #   aerospace-ctl focus-changed                    on-focus-changed
 #   aerospace-ctl urgent                           print urgent window ids
 #   aerospace-ctl reset                            forget marks and urgency
+#   aerospace-ctl close                            close the focused window
 #   aerospace-ctl focus-urgent | focus-toggle
 #   aerospace-ctl mark X | unmark | goto X
 #   aerospace-ctl scratchpad move|show
@@ -107,6 +108,15 @@ cmd_focus_changed() {
 cmd_urgent() { ls -t "$STATE/urgent"; }
 
 cmd_reset() { rm -f "$STATE"/urgent/* "$STATE"/marks/* "$STATE/scratchpad-shown"; }
+
+# sway: kill. AeroSpace's close presses the window's close button, which a
+# window without a title bar (kitty here) does not have: ask the app to
+# close it with Cmd-W instead.
+cmd_close() {
+    [[ -n $(focused_window) ]] || return 0
+    aerospace close 2>/dev/null ||
+        osascript -e 'tell application "System Events" to keystroke "w" using command down'
+}
 
 # sway: [urgent=latest] focus
 cmd_focus_urgent() {
@@ -341,6 +351,7 @@ main() {
         focus-changed) cmd_focus_changed ;;
         urgent) cmd_urgent ;;
         reset) cmd_reset ;;
+        close) cmd_close ;;
         focus-urgent) cmd_focus_urgent ;;
         focus-toggle) cmd_focus_toggle ;;
         mark) cmd_mark "$@" ;;

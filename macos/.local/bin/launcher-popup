@@ -30,4 +30,11 @@ exec kitten panel \
     --config="$HOME/.config/kitty/launcher.conf" \
     --edge=top --layer=overlay --focus-policy=exclusive \
     --lines="$((height + bar))px" --margin-top="$bar" \
-    "$@"
+    bash -c '
+        "$@" && exit
+        rc=$?
+        # Keep the panel up on a failure, its error would close with it
+        printf "\n%s exited with status %d, press a key" "${1##*/}" "$rc"
+        read -rsn1
+        exit "$rc"
+    ' launcher-popup "$@"

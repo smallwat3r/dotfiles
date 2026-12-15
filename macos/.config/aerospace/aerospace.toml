@@ -113,7 +113,7 @@ run = 'layout floating'
 [mode.main.binding]
     # General
     alt-enter = 'exec-and-forget kitty --single-instance --directory ~ tmux'
-    alt-q = 'close'
+    alt-q = 'exec-and-forget aerospace-ctl close'
     alt-shift-c = [
         'reload-config',
         'exec-and-forget sketchybar --reload; ~/.config/borders/bordersrc',
