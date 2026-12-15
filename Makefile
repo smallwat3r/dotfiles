@@ -59,7 +59,7 @@ ifeq ($(UNAME),Darwin)
 	@echo '$(INFO)** Starting AeroSpace and Emacs$(SGR0)'
 	@if pgrep -x AeroSpace >/dev/null; then aerospace reload-config; \
 		else open -a AeroSpace || echo '$(WARNING)*** AeroSpace is not installed$(SGR0)'; fi
-	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@30
+	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@31
 else
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
 	@sudo stow root $(STOW_OPTS) '/'

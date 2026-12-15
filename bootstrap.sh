@@ -361,7 +361,7 @@ clone() { [ -d "$2" ] || git clone "https://github.com/smallwat3r/$1.git" "$2"; 
 # The Emacs daemon: emacs.service on Linux, brew services on macOS
 emacs_service() {
   if [ "$DISTRO" = macos ]; then
-    brew services "$1" emacs-plus@30 >/dev/null 2>&1 || true
+    brew services "$1" emacs-plus@31 >/dev/null 2>&1 || true
   else
     systemctl --user "$1" emacs.service 2>/dev/null || true
   fi

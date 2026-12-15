@@ -15,7 +15,7 @@ cask "kitty"
 cask "font-symbols-only-nerd-font"
 
 # Editor, run as a daemon by brew services
-brew "d12frosted/emacs-plus/emacs-plus@30"
+brew "d12frosted/emacs-plus/emacs-plus@31"
 brew "aspell"
 
 # Shell and the launchers (macOS's own bash is 3.2, the scripts need 5)
