@@ -39,3 +39,6 @@ known_hosts.*
 
 # Finder metadata
 .DS_Store
+
+# written by older versions of brew bundle, it no longer makes one
+Brewfile.lock.json
