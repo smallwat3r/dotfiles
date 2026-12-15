@@ -20,7 +20,7 @@ MAX_TABS=12
 sketchybar --bar \
     position=top height="$BAR_HEIGHT" color="$COLOR_FACE" \
     border_width=1 border_color="$COLOR_SHADOW" margin=-1 y_offset=-1 \
-    corner_radius=0 blur_radius=0 shadow=off sticky=on topmost=off \
+    corner_radius=0 blur_radius=0 shadow=off sticky=on topmost=window \
     padding_left=0 padding_right=0
 
 sketchybar --default \
