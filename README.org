@@ -60,6 +60,9 @@ earlier macOS configuration is preserved at the ~macos-last~ git tag.
 
 ** macOS
 
+The macOS port is a work in progress: Linux is the daily driver and macOS
+sees little use, so expect rough edges.
+
 The same workflow and look on a Mac, the sway parts swapped for their macOS
 counterparts:
 
