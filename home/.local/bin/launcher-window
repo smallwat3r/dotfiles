@@ -22,4 +22,8 @@ windows=$(window_list)
 selected="$(fzf_pick_id '' --exact <<<"$windows")" || exit 0
 [[ -z "$selected" ]] && exit 0
 
-window_focus "${selected%%$'\t'*}"
+# The ID ends up in a sway command, never pass on anything else
+id=${selected%%$'\t'*}
+[[ $id =~ ^[0-9]+$ ]] || die "Not a window ID: $id"
+
+window_focus "$id"
