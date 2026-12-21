@@ -4,7 +4,8 @@
 #
 # Interactively select from all open windows and focus the selected one.
 # Window titles often include browser tab names, making this useful for
-# tab navigation as well.
+# tab navigation as well. On Sway the most recently focused windows come
+# first, Enter on an empty query goes back to the previous window.
 #
 # Dependencies: fzf, swaymsg and jq (sway), aerospace (macOS)
 #

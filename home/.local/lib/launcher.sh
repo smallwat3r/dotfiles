@@ -76,13 +76,25 @@ clip_secure() {
 # shellcheck disable=SC2034
 CLIPHIST=cliphist
 
-# Windows as "id<TAB>app: title" lines
+# Windows as "id<TAB>app: title" lines, most recently focused first. Sway
+# keeps a focus order per container, not a global one, so this walks the
+# tree in that order. The launcher's own window is left out and the window
+# under it goes last, so the first line is the previous window. .pid marks
+# a window, tiled ("con") or floating ("floating_con"). Newlines in a title
+# would split it over two lines.
 window_list() {
     require swaymsg jq
     swaymsg -t get_tree | jq -r '
-        recurse(.nodes[]?, .floating_nodes[]?)
-        | select(.type == "con" and .name != null and .name != "")
-        | "\(.id)\t\(.app_id // .window_properties.class // "unknown"): \(.name)"
+        def windows:
+            if .pid then .
+            else (.focus // []) as $f
+                | [.nodes[]?, .floating_nodes[]?]
+                | sort_by(.id as $id | $f | index($id) // infinite)[]
+                | windows
+            end;
+        [windows | select(.app_id != "launcher")]
+        | (.[1:] + .[:1])[]
+        | "\(.id)\t\(.app_id // .window_properties.class // "unknown"): \(.name // "" | split("\n") | join(" "))"
     '
 }
 
