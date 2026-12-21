@@ -7,6 +7,9 @@
 # tab navigation as well. On Sway the most recently focused windows come
 # first, Enter on an empty query goes back to the previous window.
 #
+# Titles match by substring, as with grep, space separated words in any
+# order. Fuzzy matching hardly ever narrows many long titles down.
+#
 # Dependencies: fzf, swaymsg and jq (sway), aerospace (macOS)
 #
 set -euo pipefail
@@ -16,7 +19,7 @@ set -euo pipefail
 require fzf
 
 windows=$(window_list)
-selected="$(fzf_pick_id <<<"$windows")" || exit 0
+selected="$(fzf_pick_id '' --exact <<<"$windows")" || exit 0
 [[ -z "$selected" ]] && exit 0
 
 window_focus "${selected%%$'\t'*}"

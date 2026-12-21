@@ -46,9 +46,11 @@ fzf_pick() {
 }
 
 # FZF picker for tab-delimited input where first column is an ID to hide
-# Usage: fzf_pick_id [prompt]
+# Usage: fzf_pick_id [prompt] [extra fzf options...]
 fzf_pick_id() {
-    fzf_pick "${1:-}" --delimiter=$'\t' --with-nth=2..
+    local prompt="${1:-}"
+    (( $# )) && shift
+    fzf_pick "$prompt" --delimiter=$'\t' --with-nth=2.. "$@"
 }
 
 # Desktop operations, for sway. launcher-macos.sh, from the macos package,
