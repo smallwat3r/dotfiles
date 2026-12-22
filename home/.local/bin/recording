@@ -4,10 +4,13 @@
 set -euo pipefail
 
 geometry=
+output=
 case "${1:-}" in
   status) pgrep -x wf-recorder >/dev/null && echo REC || echo; exit 0 ;;
   stop) pkill -INT wf-recorder; exit ;;
-  full) ;;
+  # With several outputs, wf-recorder prompts on stdin for one, which
+  # fails when run from a keybinding, so record the focused output.
+  full) output=$(swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .name') ;;
   region) geometry=$(slurp) ;;
   window)
     geometry=$(swaymsg -t get_tree \
@@ -21,5 +24,5 @@ dir=~/Videos/Recordings
 mkdir -p "$dir"
 f="$dir/$(date +%Y%m%d-%H%M%S).mp4"
 
-wf-recorder ${geometry:+-g "$geometry"} -f "$f"
+wf-recorder ${geometry:+-g "$geometry"} ${output:+-o "$output"} -f "$f"
 notify-send "Recording saved" "$f"
