@@ -1,0 +1,47 @@
+#!/bin/sh
+# NetworkManager dispatcher hook: keep the Intel AX210 off the 6 GHz radio of
+# the networks listed in SSIDS_FILE, where its firmware crashes and throughput
+# collapses to a few Mbit/s. Clicking such a network in nm-applet while its
+# 6 GHz AP is the strongest creates a fresh profile with no band lock, so any
+# profile that comes up on 6 GHz is locked to the 5 GHz band ("a") and
+# reconnected.
+#
+# SSIDS_FILE holds one network name per line and stays out of this repo. With
+# no such file the hook does nothing.
+
+PATH=/usr/sbin:/usr/bin
+export PATH
+
+SSIDS_FILE=/etc/NetworkManager/wifi-5ghz-ssids
+TAG=wifi-5ghz
+MIN_6GHZ_FREQ=5925
+
+iface=$1
+action=$2
+
+[ "$action" = "up" ] || exit 0
+[ -r "$SSIDS_FILE" ] || exit 0
+[ -n "$CONNECTION_UUID" ] || exit 0
+: "${CONNECTION_ID:=$CONNECTION_UUID}"
+[ "$(nmcli -g GENERAL.TYPE device show "$iface" 2>/dev/null)" = "wifi" ] || exit 0
+
+ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show uuid "$CONNECTION_UUID" 2>/dev/null)
+[ -n "$ssid" ] || exit 0
+grep -Fxq -e "$ssid" "$SSIDS_FILE" || exit 0
+
+freq=$(iw dev "$iface" link 2>/dev/null | awk '/freq:/ { print int($2) }')
+[ "${freq:-0}" -ge "$MIN_6GHZ_FREQ" ] || exit 0
+
+band=$(nmcli -g 802-11-wireless.band connection show uuid "$CONNECTION_UUID" 2>/dev/null)
+if [ "$band" = "a" ]; then
+    logger -t "$TAG" "$iface on $freq MHz despite band lock on '$CONNECTION_ID', leaving it alone"
+    exit 0
+fi
+
+logger -t "$TAG" "$iface joined $ssid on $freq MHz, locking '$CONNECTION_ID' to 5 GHz and reconnecting"
+# 6 GHz is WPA3 only while the 5 GHz APs of these networks are WPA2 only, so a
+# profile created on 6 GHz must also move to WPA2, or it matches no AP on 5 GHz
+nmcli connection modify uuid "$CONNECTION_UUID" \
+    802-11-wireless.band a \
+    802-11-wireless-security.key-mgmt wpa-psk || exit 1
+setsid -f nmcli --wait 30 connection up uuid "$CONNECTION_UUID" ifname "$iface" >/dev/null 2>&1

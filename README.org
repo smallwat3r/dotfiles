@@ -44,13 +44,14 @@ make help       # list available commands
 
 ** Structure
 
-| Directory | Description                                                       |
-|-----------+-------------------------------------------------------------------|
-| ~home~    | User configs, stowed to ~$HOME~ (zsh, git, sway, etc)             |
-| ~root~    | System configs, stowed to ~/~ with sudo on Linux (udev rules, etc) |
-| ~macos~   | macOS configs, stowed to ~$HOME~ on a Mac (AeroSpace, kitty, etc) |
-| ~launchd~ | macOS launch agents, copied to =~/Library/LaunchAgents=           |
-| ~theme~   | The palette and font, ~make theme~ generates the apps' configs    |
+| Directory      | Description                                                        |
+|----------------+--------------------------------------------------------------------|
+| ~home~         | User configs, stowed to ~$HOME~ (zsh, git, sway, etc)              |
+| ~root~         | System configs, stowed to ~/~ with sudo on Linux (udev rules, etc) |
+| ~macos~        | macOS configs, stowed to ~$HOME~ on a Mac (AeroSpace, kitty, etc)  |
+| ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=            |
+| ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ with sudo on Linux          |
+| ~theme~        | The palette and font, ~make theme~ generates the apps' configs     |
 
 These dotfiles target Fedora with sway. Debian is also supported: ~make
 bootstrap~ detects it and installs ~packages.apt.txt~ in place of

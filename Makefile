@@ -27,6 +27,10 @@ endif
 LAUNCH_AGENTS := $(wildcard launchd/*.plist)
 AGENTS_DIR := $(HOME)/Library/LaunchAgents
 
+# NetworkManager only runs dispatcher hooks owned by root, they are copied
+NM_HOOKS := $(wildcard dispatcher.d/*)
+NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
+
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
     macos/.zsh/tools/*.zsh)
@@ -68,6 +72,13 @@ ifeq ($(SELINUX),yes)
 	-@sudo semanage fcontext -a -e /etc '$(CURDIR)/root/etc' 2>/dev/null
 	@sudo restorecon -R '$(CURDIR)/root/etc'
 endif
+	@if [ -d '$(NM_HOOKS_DIR)' ]; then \
+		echo '$(INFO)** Installing NetworkManager hooks$(SGR0)'; \
+		sudo install -o root -g root -m 755 $(NM_HOOKS) '$(NM_HOOKS_DIR)'; \
+	fi
+ifeq ($(SELINUX),yes)
+	@if [ -d '$(NM_HOOKS_DIR)' ]; then sudo restorecon -R '$(NM_HOOKS_DIR)'; fi
+endif
 	@echo '$(INFO)** Enabling user services$(SGR0)'
 	@systemctl --user daemon-reload
 	@systemctl --user enable --now tailscale-systray.service ssh-agent.socket notes-sync.timer email-sync.timer
@@ -95,6 +106,8 @@ ifeq ($(SELINUX),yes)
 	-@sudo semanage fcontext -d -e /etc '$(CURDIR)/root/etc' 2>/dev/null
 	@sudo restorecon -R '$(CURDIR)/root/etc'
 endif
+	@echo '$(INFO)** Removing NetworkManager hooks$(SGR0)'
+	@sudo rm -f $(addprefix $(NM_HOOKS_DIR)/,$(notdir $(NM_HOOKS)))
 endif
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully removed all symlinks$(SGR0)'
@@ -111,7 +124,7 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 	@echo '$(SUCCESS)*** Theme files regenerated$(SGR0)'
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
-	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos | xargs shellcheck
+	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos dispatcher.d | xargs shellcheck
 	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
