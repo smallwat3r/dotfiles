@@ -42,17 +42,19 @@ zstyle ':completion:*' group-name ''
 # expand aliases with C-a
 zstyle ':completion:alias-expansion:*' completer _expand_alias
 
-# compinit -C skips the security check on the dump, the dump itself
-# is rebuilt only when missing or older than a day (new completions).
+# compinit -C trusts the dump as it is. Once a day, or when it is missing,
+# compinit checks it for new completions instead. It leaves a dump that is
+# still valid untouched, so touch it or every later start would check again.
 autoload -Uz compinit
 __zsh_dump_dir=${XDG_CACHE_HOME:-$HOME/.cache}/zsh
 mkdir -p "$__zsh_dump_dir" 2>/dev/null
 if [[ -n $__zsh_dump_dir/.zcompdump(#qN.mh-24) ]]; then
   compinit -C -d "$__zsh_dump_dir/.zcompdump"
 else
-  compinit -d "$__zsh_dump_dir/.zcompdump"
+  compinit -d "$__zsh_dump_dir/.zcompdump" &&
+    touch -c "$__zsh_dump_dir/.zcompdump" &&
+    zcompile "$__zsh_dump_dir/.zcompdump" 2>/dev/null
 fi
-_zsh_compile_if_needed "$__zsh_dump_dir/.zcompdump"
 unset __zsh_dump_dir
 
 zle -C alias-expansion complete-word _generic
