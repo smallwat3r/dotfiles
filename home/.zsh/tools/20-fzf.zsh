@@ -8,26 +8,33 @@ has fzf || return
 __fzf_source_first() {
   local f
   for f in "$@"; do
-    [[ -r $f ]] && source "$f" && return 0
+    [[ -r $f ]] && { source "$f"; return 0 }
   done
+  return 1
 }
 
-# Fedora, Debian, then Homebrew on Apple silicon and Intel
-__fzf_source_first \
-  /usr/share/fzf/completion.zsh \
-  /usr/share/fzf/shell/completion.zsh \
-  /opt/homebrew/opt/fzf/shell/completion.zsh \
-  /usr/local/opt/fzf/shell/completion.zsh
+# Arch, Fedora, then Homebrew on Apple silicon and Intel. Elsewhere, such as
+# Debian, which files them under its documentation, fzf prints both scripts
+# itself, at the cost of a fork.
 __fzf_source_first \
   /usr/share/fzf/key-bindings.zsh \
   /usr/share/fzf/shell/key-bindings.zsh \
   /opt/homebrew/opt/fzf/shell/key-bindings.zsh \
-  /usr/local/opt/fzf/shell/key-bindings.zsh
+  /usr/local/opt/fzf/shell/key-bindings.zsh &&
+__fzf_source_first \
+  /usr/share/fzf/completion.zsh \
+  /usr/share/fzf/shell/completion.zsh \
+  /opt/homebrew/opt/fzf/shell/completion.zsh \
+  /usr/local/opt/fzf/shell/completion.zsh ||
+source <(fzf --zsh 2>/dev/null)
 
-# Ease access of history binding by remapping it. Must run after
-# key-bindings.zsh is sourced, which binds ^R and defines the widget.
-bindkey -r '^R'
-bindkey '^W' fzf-history-widget
+# Ease access of history binding by remapping it. Must run after the
+# key bindings are sourced, which bind ^R and define the widget. Without
+# them zsh's own history search stays on ^R.
+if (( $+widgets[fzf-history-widget] )); then
+  bindkey -r '^R'
+  bindkey '^W' fzf-history-widget
+fi
 
 export FZF_DEFAULT_OPTS="
   --reverse
