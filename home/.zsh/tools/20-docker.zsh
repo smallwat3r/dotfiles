@@ -27,15 +27,15 @@ dprune() {
 }
 
 dstop() {
-  local ids
-  ids=$(docker ps -q)
-  [[ -n $ids ]] && docker stop $ids || echo "No running containers"
+  local -a ids=(${(f)"$(docker ps -q)"})
+  (( $#ids )) || { echo "No running containers"; return 0 }
+  docker stop $ids
 }
 
 drm() {
-  local ids
-  ids=$(docker ps -aq)
-  [[ -n $ids ]] && docker rm $ids || echo "No containers to remove"
+  local -a ids=(${(f)"$(docker ps -aq)"})
+  (( $#ids )) || { echo "No containers to remove"; return 0 }
+  docker rm $ids
 }
 
 dlog() {
