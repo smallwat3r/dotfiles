@@ -14,6 +14,10 @@ setopt GLOB_DOTS            # do not require a leading '.' in a filename to be m
 setopt INTERACTIVE_COMMENTS # allow comments in interactive shell
 setopt LIST_PACKED          # make the completion list occupying less lines
 
+# cd into the directories of $HOME from anywhere. Interactive shells only, in
+# .zshenv a script's cd would fall back to $HOME too.
+cdpath=("$HOME")
+
 # history configs
 setopt APPEND_HISTORY       # keep history of commands
 setopt EXTENDED_HISTORY     # add timestamp and duration to the history

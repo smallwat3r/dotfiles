@@ -7,7 +7,7 @@ setopt no_global_rcs
 export XDG_CONFIG_HOME
 
 # use unique arrays for paths
-typeset -U path cdpath
+typeset -U path
 
 # Add directory to PATH if it exists and isn't already there
 # Usage: path_add ~/.local/bin
@@ -37,10 +37,6 @@ for __dir in "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/code/claude-airlock/bin" "
   path_prepend "$__dir"
 done
 unset __dir
-
-cdpath=(
-  "$HOME"
-)
 
 # user npm global bin dir
 path_prepend "$HOME/.npm-global/bin"
