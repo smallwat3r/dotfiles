@@ -11,7 +11,9 @@ setopt extended_glob
 
 : "${ZSH_ROOT:=$HOME/.zsh}"
 
-if [[ $XDG_CURRENT_DESKTOP == sway ]]; then
+# in a function to keep its variables out of the shell
+() {
+  [[ $XDG_CURRENT_DESKTOP == sway ]] || return 0
   local rundir=/run/user/$UID
   if [[ -z $SWAYSOCK ]]; then
     local sock=($rundir/sway-ipc.*.sock(N[1]))
@@ -21,7 +23,7 @@ if [[ $XDG_CURRENT_DESKTOP == sway ]]; then
     local wl=($rundir/wayland-*~*lock*(N[1]))
     [[ -S $wl ]] && export WAYLAND_DISPLAY=${wl:t}
   fi
-fi
+}
 
 : "${TERM:=xterm-256color}"
 export TERM
@@ -43,6 +45,7 @@ load_zsh_functions() {
 }
 
 load_zsh_config() {
+  local dir
   if [[ -d $ZSH_ROOT ]]; then
     for dir in core tools; do
       load_zsh_dir "$ZSH_ROOT/$dir"
