@@ -21,7 +21,6 @@ zstyle ':completion:*' matcher-list '' \
 # interface enhancements
 zstyle ':completion:*' menu select
 zstyle ':completion:*' squeeze-slashes true
-zstyle ':completion:*' verbose no
 zstyle ':completion:*' file-sort modification
 zstyle ':completion:*' completer \
        _complete _list _match _approximate
