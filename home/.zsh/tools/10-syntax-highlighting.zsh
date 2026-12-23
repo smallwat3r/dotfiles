@@ -4,6 +4,25 @@
 # sudo (purple), and rm (dim bold on entire line).
 # No external dependencies.
 
+# Whether the first word can run: a command, or a directory to auto cd
+# into. Words made of more than a plain name or path, such as (ls), $EDITOR
+# or ls|wc, cannot be judged here and get the benefit of the doubt.
+__syntax_hl_known() {
+  emulate -L zsh
+  setopt no_nomatch no_equals  # an unknown ~name is not an error
+  whence -- "$1" >/dev/null 2>&1 && return
+  [[ $1 == *[\$\`\'\"\\\(\)\<\>\|\;\&\*\?]* ]] && return
+
+  local word=${~1} base  # expands ~ and named directories
+  [[ -d $word ]] && return
+  [[ $word == */* ]] && whence -- "$word" >/dev/null 2>&1 && return
+  [[ $word == (/|./|../)* ]] && return 1  # cd does not search cdpath for these
+  for base in $cdpath; do
+    [[ -d $base/$word ]] && return
+  done
+  return 1
+}
+
 __syntax_hl() {
   emulate -L zsh
 
@@ -42,7 +61,7 @@ __syntax_hl() {
   fi
 
   # unknown command: red bold
-  if ! whence -- "$cmd" >/dev/null 2>&1; then
+  if ! __syntax_hl_known "$cmd"; then
     region_highlight+=("$offset $cmd_end fg=red,bold")
   fi
 
