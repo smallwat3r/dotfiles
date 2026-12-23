@@ -57,11 +57,6 @@ autoload -U edit-command-line
 zle -N edit-command-line
 bindkey '^e' edit-command-line
 
-# ctrl + d to exit shells
-__exit_zsh() { exit }
-zle -N __exit_zsh
-bindkey '^D' __exit_zsh
-
 # up and down to go through history
 bindkey "^[[A" history-beginning-search-backward
 bindkey "^[[B" history-beginning-search-forward
