@@ -23,7 +23,9 @@ dprune() {
   [[ $1 == "-a" ]] && all=1
   docker system prune --force
   docker builder prune --force --keep-storage 50GB
-  (( all )) && docker volume prune --force && docker image prune -a --force
+  if (( all )); then
+    docker volume prune --force && docker image prune -a --force
+  fi
 }
 
 dstop() {
