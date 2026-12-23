@@ -71,7 +71,8 @@ __prompt_precmd() {
   [[ $__git_prev_subject == PAUSED* ]] && \
     paused=' %B%F{198}%K{52}[PAUSED]%b%f%k'
 
-  __ps_git="${paused}%F{yellow} (${branch}${dirty}${root})%f "
+  # a % in the branch name would be read as a prompt escape
+  __ps_git="${paused}%F{yellow} (${branch//\%/%%}${dirty}${root})%f "
 }
 
 # Command timer, preexec stamps the start and precmd reports the finish
