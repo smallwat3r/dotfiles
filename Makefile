@@ -8,7 +8,7 @@ WARNING := $(shell $(TPUT) setaf 178)
 SGR0    := $(shell $(TPUT) sgr0)
 
 # --no-folding keeps every directory real under the target, so files apps
-# write into stowed dirs (ssh keys, systemd wants, zwc) never land in the repo
+# write into stowed dirs (ssh keys, systemd wants) never land in the repo
 # Finder drops .DS_Store into any dir it opens, in the packages they would
 # clash with the ones already under ~ and abort the whole stow
 STOW_IGNORE := --ignore='\.DS_Store'

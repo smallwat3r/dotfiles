@@ -26,23 +26,11 @@ fi
 : "${TERM:=xterm-256color}"
 export TERM
 
-# compile a .zsh file to .zwc if needed
-_zsh_compile_if_needed() {
-  local src=$1 dst="${1}.zwc"
-  [[ -n $src && -r $src ]] || return 1
-  if [[ ! -f $dst || $src -nt $dst ]]; then
-    # compile silently
-    zcompile "$src" 2>/dev/null
-  fi
-}
-
 load_zsh_dir() {
   local dir=$1 file
   [[ -d $dir && -r $dir ]] || return 0
   for file in "$dir"/*.zsh(N); do
-    [[ -r $file ]] || continue
-    _zsh_compile_if_needed "$file"
-    source "$file"
+    [[ -r $file ]] && source "$file"
   done
 }
 
