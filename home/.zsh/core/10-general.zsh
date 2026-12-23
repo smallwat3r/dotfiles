@@ -38,6 +38,17 @@ SAVEHIST="${HISTSIZE}"
 bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
 
+# home, end and delete, which only the system zshrc would bind and
+# no_global_rcs skips. The first two depend on the terminal: foot and
+# kitty, tmux, then application mode.
+bindkey "^[[H" beginning-of-line
+bindkey "^[[1~" beginning-of-line
+bindkey "^[OH" beginning-of-line
+bindkey "^[[F" end-of-line
+bindkey "^[[4~" end-of-line
+bindkey "^[OF" end-of-line
+bindkey "^[[3~" delete-char
+
 # ctrl + backspace to delete whole word
 bindkey "^H" backward-kill-word
 
