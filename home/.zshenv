@@ -29,17 +29,15 @@ if [[ $OSTYPE == darwin* ]]; then
   done
 fi
 
-# User bin dirs, only added when missing so a parent shell's PATH keeps
-# its order (an activated venv, sshd's environment). The session PATH
-# itself comes from environment.d/10-path.conf on Linux, and from the
-# exec settings of aerospace.toml for what AeroSpace starts on macOS.
-for __dir in "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/code/claude-airlock/bin" "$HOME/.emacs.d/bin" "$HOME/.local/bin"; do
+# User bin dirs, the last one ends up first, as in 10-path.conf. Only added
+# when missing so a parent shell's PATH keeps its order (an activated venv,
+# sshd's environment). The session PATH itself comes from
+# environment.d/10-path.conf on Linux, and from the exec settings of
+# aerospace.toml for what AeroSpace starts on macOS.
+for __dir in "$HOME/.npm-global/bin" "$HOME/.cargo/bin" "$HOME/go/bin" "$HOME/code/claude-airlock/bin" "$HOME/.emacs.d/bin" "$HOME/.local/bin"; do
   path_prepend "$__dir"
 done
 unset __dir
-
-# user npm global bin dir
-path_prepend "$HOME/.npm-global/bin"
 export PATH  # syncs with $path
 
 export EDITOR="ec"
