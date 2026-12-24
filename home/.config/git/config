@@ -14,7 +14,9 @@
 
 [init]
 	defaultBranch = main
-	templateDir = ~/.config/git/templates   # Hooks copied into new clones, repos keep their own
+	# Hooks copied into new clones, repos keep their own. Taken from the repo,
+	# git copies the stowed links as they are and they dangle in most clones.
+	templateDir = ~/dotfiles/home/.config/git/templates
 
 [core]
 	autocrlf = input                    # Convert CRLF to LF on commit (keep LF on checkout)
