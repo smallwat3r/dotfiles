@@ -1,133 +1,67 @@
 * smallwat3r's dotfiles
 
-Personal dotfiles managed with [[https://www.gnu.org/software/stow/][GNU Stow]].
+Personal dotfiles for Fedora with sway, managed with [[https://www.gnu.org/software/stow/][GNU Stow]]. Debian and
+Raspberry Pi OS are supported too, and so is [[*macOS][macOS]], though it sees far less use and
+can be rough.
 
-Feel free to reuse any part of this repository, but note that it is tailored to my own workflow and updated frequently. Back up your existing setup before using the provided Makefile.
-
-** Requirements
-
-- [[https://www.gnu.org/software/stow/][GNU Stow]]
+They are tailored to my own workflow and change often, so back up your existing
+setup before installing them.
 
 ** Installation
 
-Clone into your home directory:
-
 #+begin_src shell
 git clone https://github.com/smallwat3r/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+make bootstrap
 #+end_src
 
-On a fresh Fedora install, provision everything in one go. This enables the
-third-party repositories, installs the packages listed in ~packages.dnf.txt~ and
-~packages.flatpak.txt~, enables the system services they need, stows the
-dotfiles and sets up the Emacs config, claude-airlock and firefox-wm (see below). It is safe to
-re-run. On macOS it installs Homebrew and the ~Brewfile~ instead (see [[*macOS][macOS]]).
+~make bootstrap~ provisions a fresh machine: packages, system services, the
+dotfiles and the [[*Companion repositories][companion repositories]]. It is safe to re-run, and ends with the
+steps left to do by hand.
 
-#+begin_src shell
-cd ~/dotfiles && make bootstrap
-#+end_src
-
-On an already provisioned machine, just stow the dotfiles (user configs to
-~$HOME~, system configs to ~/~ with sudo on Linux, the ~macos~ package on top of
-~home~ on macOS):
-
-#+begin_src shell
-cd ~/dotfiles && make stow
-#+end_src
-
-Other available commands:
-
-#+begin_src shell
-make unstow     # remove all symlinks
-make dry-run    # preview changes without modifying the filesystem
-make help       # list available commands
-#+end_src
+| Command          | Description                                              |
+|------------------+----------------------------------------------------------|
+| ~make bootstrap~ | Provision a fresh machine                                |
+| ~make stow~      | Link the dotfiles only, needs Stow (uses sudo on Linux)  |
+| ~make unstow~    | Remove all the links                                     |
+| ~make dry-run~   | Preview the links without changing anything              |
+| ~make theme~     | Regenerate the colour and font configs                   |
+| ~make lint~      | Check the shell scripts                                  |
 
 ** Structure
 
-| Directory      | Description                                                        |
-|----------------+--------------------------------------------------------------------|
-| ~home~         | User configs, stowed to ~$HOME~ (zsh, git, sway, etc)              |
-| ~root~         | System configs, stowed to ~/~ with sudo on Linux (udev rules, etc) |
-| ~macos~        | macOS configs, stowed to ~$HOME~ on a Mac (AeroSpace, kitty, etc)  |
-| ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=            |
-| ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ with sudo on Linux          |
-| ~theme~        | The palette and font, ~make theme~ generates the apps' configs     |
+| Path           | Description                                                    |
+|----------------+----------------------------------------------------------------|
+| ~home~         | User configs, linked into ~$HOME~                              |
+| ~macos~        | macOS configs, linked into ~$HOME~ on top of ~home~ on a Mac   |
+| ~root~         | System configs, linked into ~/~ on Linux                       |
+| ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ on Linux                |
+| ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=        |
+| ~theme~        | The palette and font every app's config is generated from      |
+| ~packages.*~   | Packages for Fedora (dnf), Debian (apt) and both (flatpak)     |
+| ~Brewfile~     | Packages for macOS                                             |
 
-These dotfiles target Fedora with sway. Debian is also supported: ~make
-bootstrap~ detects it and installs ~packages.apt.txt~ in place of
-~packages.dnf.txt~, builds what Debian does not package, and registers a "Sway
-(dotfiles)" login session that loads ~environment.d~ (LightDM does not). The
-earlier macOS configuration is preserved at the ~macos-last~ git tag.
+On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
+"Sway (dotfiles)" session to pick at the login screen.
 
-** macOS
+** Companion repositories
 
-The macOS port is a work in progress: Linux is the daily driver and macOS
-sees little use, so expect rough edges.
+~make bootstrap~ clones these and sets them up.
 
-The same workflow and look on a Mac, the sway parts swapped for their macOS
-counterparts:
+| Repository     | Location                     | Role                                     |
+|----------------+------------------------------+------------------------------------------|
+| [[https://github.com/smallwat3r/emacs][emacs]]          | =~/.config/smallwat3r-emacs= | Emacs config, linked to =~/.emacs.d=     |
+| [[https://github.com/smallwat3r/claude-airlock][claude-airlock]] | =~/code/claude-airlock=      | Docker sandbox for Claude Code           |
+| [[https://github.com/smallwat3r/firefox-wm][firefox-wm]]     | =~/code/firefox-wm=          | Minimal Firefox, ~ff-launcher-*~ scripts |
 
-| Linux               | macOS                                                        |
-|---------------------+--------------------------------------------------------------|
-| sway                | [[https://github.com/nikitabobko/AeroSpace][AeroSpace]], ~macos/.config/aerospace/aerospace.toml~           |
-| waybar              | [[https://github.com/FelixKratz/SketchyBar][SketchyBar]], with the windows of the workspace as sway's tabs  |
-| window borders      | [[https://github.com/FelixKratz/JankyBorders][JankyBorders]]                                                 |
-| foot                | kitty, terminals on workspace 10 running tmux                |
-| foot launcher popup | a kitty panel at the top of the display (~launcher-popup~)   |
-| cliphist            | ~clipboard-watch~, text only                                 |
-| systemd user timers | launch agents (~launchd/~)                                   |
+*** gVisor
 
-The bindings are sway's key for key, with Option as ~$mod~: on a Mac keyboard
-it sits where Super is on a PC one, and Command keeps the macOS shortcuts. On
-an external PC keyboard, swap Option and Command for that keyboard in System
-Settings, Keyboard, Modifier Keys. Marks, urgency, the scratchpad, floating
-geometry and the session menu, which AeroSpace has no command for, go
-through ~aerospace-ctl~. Focus parent and the pointer reset have no
-counterpart, screen recording is macOS's own (Cmd-Shift-5).
+On Linux, claude-airlock sessions run under [[https://gvisor.dev][gVisor]], which ~make bootstrap~ does
+not install. ~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one without it.
 
-The colours and the font come from ~theme/palette~ as on Linux, ~make theme~
-writes the kitty, SketchyBar and JankyBorders configs too. Font sizes are 4/3
-larger on macOS, whose points are not the 96 dpi ones of Linux.
-
-#+begin_src shell
-cd ~/dotfiles && make bootstrap
-#+end_src
-
-Then by hand: install the MonacoB font, allow AeroSpace under Privacy &
-Security, Accessibility, map Caps Lock to Control, and log out and back in.
-
-** Emacs
-
-Emacs configuration is managed in a [[https://github.com/smallwat3r/emacs][separate repository]]. ~make bootstrap~
-sets it up, to do it by hand:
-
-#+begin_src shell
-git clone https://github.com/smallwat3r/emacs.git ~/.config/smallwat3r-emacs
-ln -s ~/.config/smallwat3r-emacs ~/.emacs.d
-#+end_src
-
-** Claude airlock
-
-Claude Code runs in a Docker sandbox from [[https://github.com/smallwat3r/claude-airlock][claude-airlock]], used by the Emacs
-config. Its ~bin/~, with ~claude-airlock~, is on the ~PATH~. ~make bootstrap~ sets
-it up, to do it by hand:
-
-#+begin_src shell
-git clone https://github.com/smallwat3r/claude-airlock.git ~/code/claude-airlock
-#+end_src
-
-Sessions run under [[https://gvisor.dev][gVisor]] by default on Linux (~CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet~ in
-~environment.d/claude-airlock.conf~ and ~.zshenv~), under Docker Desktop's own runtime on macOS. This needs ~runsc~ installed and
-registered with Docker under that name, see ~docs/sandbox.md~ in claude-airlock.
-~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one session under Docker's own runtime.
-
-Each session runs in a tmux of its own on the host (~CLAUDE_AIRLOCK_TMUX=1~, set in the same
-two places), ~claude-airlock --attach~ reaches it from another terminal, over SSH from the
-phone or the laptop. ~CLAUDE_AIRLOCK_TMUX=0 claude-airlock~ runs one session without it.
-
-gVisor is not packaged for Fedora and ~make bootstrap~ does not install it. Install the
-latest release by hand (x86_64 and aarch64 only), ~runsc~ and its ~gvisor-bin/~ directory
-have to stay next to each other:
+Fedora has no package, so install the latest release by hand (=x86_64= and aarch64
+only), and run this again to update it. ~runsc~ and ~gvisor-bin/~ have to stay
+next to each other.
 
 #+begin_src shell
 (
@@ -140,8 +74,10 @@ have to stay next to each other:
 )
 #+end_src
 
-Then register the runtime in ~/etc/docker/daemon.json~ with the two arguments the sandbox
-needs, and restart Docker (this stops the running containers):
+On Debian, install ~runsc~ from [[https://gvisor.dev/docs/user_guide/install/][gVisor's apt repository]] instead, and use
+~/usr/bin/runsc~ below.
+
+Then register it with Docker. The restart stops the running containers.
 
 #+begin_src shell
 sudo /usr/local/bin/runsc install --runtime runsc-hostnet -- --network=host --host-uds=open
@@ -149,17 +85,22 @@ sudo systemctl restart docker
 docker run --rm --runtime=runsc-hostnet hello-world
 #+end_src
 
-On Debian, gVisor's own apt repository provides a ~runsc~ package (see the [[https://gvisor.dev/docs/user_guide/install/][install guide]]),
-installed in ~/usr/bin~, the registration step is the same with that path. To update,
-run the first block again.
+** macOS
 
-** Firefox
+Linux is the daily driver and macOS sees far less use, so it can be rough around
+the edges. It keeps the look and the key bindings of the Linux setup, with Option
+as the modifier:
 
-Firefox is stripped down for sway and AeroSpace by [[https://github.com/smallwat3r/firefox-wm][firefox-wm]], which also provides the
-~ff-launcher-*~ scripts bound in the sway and AeroSpace configs. ~make bootstrap~ sets it up, to
-do it by hand:
+| Linux               | macOS                                               |
+|---------------------+-----------------------------------------------------|
+| sway                | [[https://github.com/nikitabobko/AeroSpace][AeroSpace]], with ~aerospace-ctl~ for what it lacks   |
+| waybar              | [[https://github.com/FelixKratz/SketchyBar][SketchyBar]]                                          |
+| window borders      | [[https://github.com/FelixKratz/JankyBorders][JankyBorders]]                                        |
+| foot                | kitty                                               |
+| foot launcher popup | a kitty panel (~launcher-popup~)                    |
+| cliphist            | ~clipboard-watch~, text only                        |
+| systemd user timers | launch agents (~launchd~)                           |
 
-#+begin_src shell
-git clone https://github.com/smallwat3r/firefox-wm.git ~/code/firefox-wm
-make -C ~/code/firefox-wm install
-#+end_src
+Focus parent, the pointer reset and the screen recording script have no
+counterpart, use Cmd-Shift-5 to record. The earlier macOS configuration is at the
+~macos-last~ tag.
