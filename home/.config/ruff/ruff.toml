@@ -1,12 +1,4 @@
-# E: pycodestyle
-# F: Pyflakes
-# B: Flake8-bugbear
-select = ["E", "F", "B"]
-
 cache-dir = "~/.cache/ruff"
-
-# Never enforce `E501` (line length violations).
-ignore = ["E501"]
 
 target-version = "py310"
 
@@ -29,3 +21,11 @@ exclude = [
     "env",
     "venv",
 ]
+
+[lint]
+# E: pycodestyle
+# F: Pyflakes
+# B: Flake8-bugbear
+select = ["E", "F", "B"]
+# Never enforce `E501` (line length violations).
+ignore = ["E501"]
