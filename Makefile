@@ -12,7 +12,9 @@ SGR0    := $(shell $(TPUT) sgr0)
 # Finder drops .DS_Store into any dir it opens, in the packages they would
 # clash with the ones already under ~ and abort the whole stow
 STOW_IGNORE := --ignore='\.DS_Store'
-STOW_OPTS := --verbose=1 --restow --no-folding $(STOW_IGNORE) --target
+STOW_OPTS := --verbose=1 --no-folding $(STOW_IGNORE)
+# --restow and --delete only act on the packages named after them, before them
+# stow neither prunes stale links nor splits up folded directories
 
 # home is stowed everywhere, macos on top of it on a Mac, root (system
 # files under /) on Linux only
@@ -50,7 +52,7 @@ bootstrap: ## Provision a fresh Fedora, Debian or macOS install (packages, servi
 	@./bootstrap.sh
 
 stow: _requirements _dirs ## Stow all the dotfiles
-	@stow $(PACKAGES) $(STOW_OPTS) "$(HOME)"
+	@stow $(STOW_OPTS) --target "$(HOME)" --restow $(PACKAGES)
 ifeq ($(UNAME),Darwin)
 	@echo '$(INFO)** Loading launch agents$(SGR0)'
 	@mkdir -p '$(AGENTS_DIR)'
@@ -66,7 +68,7 @@ ifeq ($(UNAME),Darwin)
 	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@31
 else
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
-	@sudo stow root $(STOW_OPTS) '/'
+	@sudo stow $(STOW_OPTS) --target '/' --restow root
 ifeq ($(SELINUX),yes)
 	@echo '$(INFO)** Labelling root/etc as /etc for SELinux$(SGR0)'
 	-@sudo semanage fcontext -a -e /etc '$(CURDIR)/root/etc' 2>/dev/null
@@ -91,7 +93,7 @@ endif
 	@echo '$(SUCCESS)*** Successfully linked all dotfiles$(SGR0)'
 
 unstow: _requirements ## Remove all symlinks
-	@stow -D $(PACKAGES) $(STOW_OPTS) "$(HOME)"
+	@stow $(STOW_OPTS) --target "$(HOME)" --delete $(PACKAGES)
 ifeq ($(UNAME),Darwin)
 	@echo '$(INFO)** Removing launch agents$(SGR0)'
 	@for f in $(LAUNCH_AGENTS); do \
@@ -101,7 +103,7 @@ ifeq ($(UNAME),Darwin)
 	done
 else
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
-	@sudo stow -D root $(STOW_OPTS) '/'
+	@sudo stow $(STOW_OPTS) --target '/' --delete root
 ifeq ($(SELINUX),yes)
 	-@sudo semanage fcontext -d -e /etc '$(CURDIR)/root/etc' 2>/dev/null
 	@sudo restorecon -R '$(CURDIR)/root/etc'
