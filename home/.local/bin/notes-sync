@@ -3,7 +3,10 @@
 set -euo pipefail
 
 # auto commits are unsigned, gpg-agent is not unlocked from a timer
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
+# no hooks either, the pre-commit marker in a note would stop the sync, and
+# post-commit would replace the clipboard with the hash of each commit
+export GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
 
 cd "$HOME/notes"
 [[ -d .git ]] || { echo "notes-sync: ~/notes is not a git repo" >&2; exit 1; }
