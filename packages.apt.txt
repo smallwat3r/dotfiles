@@ -89,6 +89,7 @@ potrace                                  Transform bitmaps into vector graphics
 protobuf-compiler                        Protocol Buffers compiler
 python3-dev                              Libraries and header files needed for Python development
 python3-pip                              A tool for installing and managing Python3 packages
+ripgrep                                  Line-oriented search tool (rg, used by launcher-file-search)
 scdoc                                    Tool for generating roff manual pages
 screen                                   A screen manager that supports multiple logins on one terminal
 shellcheck                               Shell script analysis tool
