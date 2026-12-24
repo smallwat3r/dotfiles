@@ -126,7 +126,7 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 	@echo '$(SUCCESS)*** Theme files regenerated$(SGR0)'
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
-	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos dispatcher.d | xargs shellcheck
+	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos dispatcher.d theme | xargs shellcheck
 	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'

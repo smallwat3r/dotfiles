@@ -83,6 +83,7 @@ esac
 
 # sway's client.focused and client.unfocused title bar colours
 i=0
+label=  # set by tab_label
 while IFS=$'\t' read -r id app title; do
     [[ -n $id ]] || continue
     ((++i > MAX_TABS)) && break

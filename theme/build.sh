@@ -1,5 +1,6 @@
 #!/bin/sh
 # Generate per-app colour and font configs from theme/palette.
+# shellcheck disable=SC2154  # assigned by the palette
 set -eu
 cd "$(dirname "$0")/.."
 . ./theme/palette
@@ -11,8 +12,8 @@ fonts() { vars | grep '^font'; }
 # Sway: variables picked up by config.d/*.conf (included in order)
 {
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
-  colours | while IFS== read -r k v; do echo "set \$$k #$v"; done
-  fonts | while IFS== read -r k v; do echo "set \$$k $v"; done
+  colours | while IFS='=' read -r k v; do echo "set \$$k #$v"; done
+  fonts | while IFS='=' read -r k v; do echo "set \$$k $v"; done
 } > home/.config/sway/config.d/00-theme.conf
 
 # Foot: included from foot.ini
@@ -25,7 +26,7 @@ fonts() { vars | grep '^font'; }
   echo "background=$term_bg"
   echo "selection-foreground=$black"
   echo "selection-background=$face"
-  vars | while IFS== read -r k v; do
+  vars | while IFS='=' read -r k v; do
     case $k in
       ansi[0-7]) echo "regular${k#ansi}=$v" ;;
       ansi*) echo "bright$(( ${k#ansi} - 8 ))=$v" ;;
@@ -44,7 +45,7 @@ fonts() { vars | grep '^font'; }
 # Zsh: THEME_* env vars for fzf and anything else shell-side
 {
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
-  colours | while IFS== read -r k v; do
+  colours | while IFS='=' read -r k v; do
     echo "export THEME_$(echo "$k" | tr '[:lower:]' '[:upper:]')='#$v'"
   done
 } > home/.zsh/tools/10-palette.zsh
@@ -52,7 +53,7 @@ fonts() { vars | grep '^font'; }
 # Waybar: GTK CSS colour definitions, imported from style.css
 {
   echo '/* Generated from theme/palette by theme/build.sh - do not edit. */'
-  colours | while IFS== read -r k v; do echo "@define-color $k #$v;"; done
+  colours | while IFS='=' read -r k v; do echo "@define-color $k #$v;"; done
 } > home/.config/waybar/colors.css
 
 # Waybar and GTK: font rules, imported from style.css / gtk.css
@@ -90,7 +91,7 @@ mkdir -p home/.config/theme
   echo "background #$term_bg"
   echo "selection_foreground #$black"
   echo "selection_background #$face"
-  vars | while IFS== read -r k v; do
+  vars | while IFS='=' read -r k v; do
     case $k in
       ansi*) echo "color${k#ansi} #$v" ;;
     esac
@@ -102,7 +103,7 @@ mkdir -p home/.config/theme
 {
   echo '# shellcheck shell=bash disable=SC2034'
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
-  colours | while IFS== read -r k v; do
+  colours | while IFS='=' read -r k v; do
     echo "COLOR_$(echo "$k" | tr '[:lower:]' '[:upper:]')=0xff$v"
   done
   echo "FONT='$font'"

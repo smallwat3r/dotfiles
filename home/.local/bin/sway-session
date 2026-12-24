@@ -10,7 +10,7 @@ set -euo pipefail
 generator=/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator
 if [[ -x $generator ]]; then
   while IFS= read -r line; do
-    [[ $line == *=* ]] && export "$line"
+    [[ $line == *=* ]] && export "${line?}"
   done < <("$generator")
 fi
 
