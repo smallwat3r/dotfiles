@@ -101,6 +101,8 @@
 
 [format]
 	pretty = format:%Cred%h%Creset - %Cgreen%an -%C(yellow)%d%Creset %s %Cgreen(%cr)%Creset
+
+[log]
 	date = relative
 
 [color "branch"]
