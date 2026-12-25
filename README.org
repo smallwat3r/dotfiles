@@ -1,7 +1,7 @@
 * smallwat3r's dotfiles
 
 Personal dotfiles for Fedora with sway, managed with [[https://www.gnu.org/software/stow/][GNU Stow]]. Debian and
-Raspberry Pi OS are supported too, and so is [[*macOS][macOS]], though it sees far less use and
+Raspberry Pi OS are supported too, and so is [[#macos][macOS]], though it sees far less use and
 can be rough.
 
 They are tailored to my own workflow and change often, so back up your existing
@@ -16,7 +16,7 @@ make bootstrap
 #+end_src
 
 ~make bootstrap~ provisions a fresh machine: packages, system services, the
-dotfiles and the [[*Companion repositories][companion repositories]]. It is safe to re-run, and ends with the
+dotfiles and the [[#companion-repositories][companion repositories]]. It is safe to re-run, and ends with the
 steps left to do by hand.
 
 | Command          | Description                                              |
@@ -45,6 +45,9 @@ On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 "Sway (dotfiles)" session to pick at the login screen.
 
 ** Companion repositories
+:PROPERTIES:
+:CUSTOM_ID: companion-repositories
+:END:
 
 ~make bootstrap~ clones these and sets them up.
 
@@ -86,6 +89,9 @@ docker run --rm --runtime=runsc-hostnet hello-world
 #+end_src
 
 ** macOS
+:PROPERTIES:
+:CUSTOM_ID: macos
+:END:
 
 Linux is the daily driver and macOS sees far less use, so it can be rough around
 the edges. It keeps the look and the key bindings of the Linux setup, with Option
