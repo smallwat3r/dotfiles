@@ -25,6 +25,10 @@ else
 PACKAGES := home
 endif
 
+# PRoot, as in Termux on Android, has no systemd and no system of its own to
+# configure, only the links under ~ apply there
+PROOT := $(findstring PRoot,$(shell uname -r))
+
 # launchd skips links in ~/Library/LaunchAgents, the agents are copied
 LAUNCH_AGENTS := $(wildcard launchd/*.plist)
 AGENTS_DIR := $(HOME)/Library/LaunchAgents
@@ -66,7 +70,7 @@ ifeq ($(UNAME),Darwin)
 	@if pgrep -x AeroSpace >/dev/null; then aerospace reload-config; \
 		else open -a AeroSpace || echo '$(WARNING)*** AeroSpace is not installed$(SGR0)'; fi
 	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@31
-else
+else ifeq ($(PROOT),)
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --restow root
 ifeq ($(SELINUX),yes)
@@ -101,7 +105,7 @@ ifeq ($(UNAME),Darwin)
 		launchctl bootout gui/$$(id -u) "$$dst" 2>/dev/null || true; \
 		rm -f "$$dst"; \
 	done
-else
+else ifeq ($(PROOT),)
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --delete root
 ifeq ($(SELINUX),yes)
@@ -117,7 +121,7 @@ endif
 dry-run: _requirements ## Show what would be linked (no changes made)
 	@echo '$(INFO)** Dry run - no changes will be made$(SGR0)'
 	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target "$(HOME)" $(PACKAGES) 2>&1 || true
-ifneq ($(UNAME),Darwin)
+ifeq ($(filter Darwin,$(UNAME))$(PROOT),)
 	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target '/' root 2>&1 || true
 endif
 
