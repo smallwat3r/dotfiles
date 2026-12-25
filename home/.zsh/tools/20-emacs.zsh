@@ -7,7 +7,8 @@
 # (e.g. timezsh) where re-initializing Eat causes hangs.
 if [[ $TERM == eat-* && -z $__EAT_LOADED ]]; then
   export __EAT_LOADED=1
-  for __eat_f in ~/.emacs.d/elpaca/repos/eat/integration/zsh \
+  for __eat_f in ~/.emacs.d/elpaca/sources/eat/integration/zsh \
+                 ~/.emacs.d/elpaca/repos/eat/integration/zsh \
                  ~/.emacs.d/elpa/eat-*/integration/zsh(N[-1]); do
     [[ -r $__eat_f ]] && source "$__eat_f" && break
   done
