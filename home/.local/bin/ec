@@ -17,6 +17,12 @@ if ! emacsclient -e '(progn)' &>/dev/null; then
   done
 fi
 
+# PRoot, as in Termux on Android, has no display: open in this terminal and
+# wait there
+if [[ $(uname -r) == *PRoot* ]]; then
+  exec emacsclient -nw "$@"
+fi
+
 # Reuse existing visible GUI frame if one exists, otherwise create a new one
 # The daemon creates an invisible frame by default - we only want visible GUI frames
 # Note: Use (framep f) instead of (frame-parameter f 'window-system) because pgtk
