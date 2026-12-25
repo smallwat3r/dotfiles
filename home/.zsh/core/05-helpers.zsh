@@ -22,6 +22,9 @@ clip() {
     pbcopy
   elif has xclip; then
     xclip -selection clipboard
+  elif [[ $(uname -r) == *PRoot* && -w /dev/tty ]]; then
+    # Termux on Android, the terminal sets the clipboard itself (OSC 52)
+    printf '\e]52;c;%s\a' "$(base64 -w0)" > /dev/tty
   else
     cat
     echo 'No clipboard tool found, printed to stdout.' >&2
