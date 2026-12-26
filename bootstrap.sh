@@ -23,6 +23,13 @@ set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")"
 
+# PRoot, as in Termux on Android, has no systemd and no system of its own to
+# provision
+if [[ $(uname -r) == *PRoot* ]]; then
+  echo 'Nothing to provision in PRoot, run make stow instead' >&2
+  exit 1
+fi
+
 if [ "$(uname -s)" = Darwin ]; then
   DISTRO=macos
 else
