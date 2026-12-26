@@ -16,15 +16,22 @@ has() {
 # Clipboard operations
 # Usage: echo "text" | clip
 clip() {
-  if has wl-copy; then
+  if [[ $(uname -r) == *PRoot* && -w /dev/tty ]]; then
+    # Termux on Android, the terminal sets the clipboard itself (OSC 52).
+    # First, as the tools below may be installed there but have no display.
+    # Termux takes 8192 characters, "52;c;" included, and prints the rest.
+    local data="$(base64 -w0)"
+    if (( $#data > 8187 )); then
+      echo 'Too long for the clipboard of Termux, 6 KB at most.' >&2
+      return 1
+    fi
+    printf '\e]52;c;%s\a' "$data" > /dev/tty
+  elif has wl-copy; then
     wl-copy
   elif has pbcopy; then
     pbcopy
   elif has xclip; then
     xclip -selection clipboard
-  elif [[ $(uname -r) == *PRoot* && -w /dev/tty ]]; then
-    # Termux on Android, the terminal sets the clipboard itself (OSC 52)
-    printf '\e]52;c;%s\a' "$(base64 -w0)" > /dev/tty
   else
     cat
     echo 'No clipboard tool found, printed to stdout.' >&2
