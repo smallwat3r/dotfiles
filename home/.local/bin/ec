@@ -18,9 +18,12 @@ if ! emacsclient -e '(progn)' &>/dev/null; then
 fi
 
 # PRoot, as in Termux on Android, has no display: open in this terminal and
-# wait there
+# wait there. In a terminal of Emacs itself, such as Eat, no frame can be
+# opened, the current one shows the file.
 if [[ $(uname -r) == *PRoot* ]]; then
-  exec emacsclient -nw "$@"
+  if [[ -z ${INSIDE_EMACS:-} ]]; then exec emacsclient -nw "$@"; fi
+  if (( $# )); then exec emacsclient "$@"; fi
+  exit 0
 fi
 
 # Reuse existing visible GUI frame if one exists, otherwise create a new one
