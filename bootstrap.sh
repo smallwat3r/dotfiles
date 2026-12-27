@@ -405,9 +405,9 @@ install_claude_airlock() {
   # not symlinked, claude-airlock finds its Dockerfile relative to itself.
   # The image is built on the first claude-airlock run.
   clone claude-airlock ~/code/claude-airlock
-  # A second clone, never opened in a session, that
-  # airlock-dashboard.service runs the dashboard from. make stow enabled
-  # it before the clone was there, it starts on next login
+  # On Linux what is on PATH is a second clone, never opened in a session,
+  # that airlock-dashboard.service runs the dashboard from too. make stow
+  # enabled it before the clone was there, it starts on next login
   [ "$DISTRO" = macos ] || clone claude-airlock ~/.local/share/claude-airlock
 }
 

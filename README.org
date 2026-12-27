@@ -58,8 +58,9 @@ On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 | [[https://github.com/smallwat3r/firefox-wm][firefox-wm]]     | =~/code/firefox-wm=          | Minimal Firefox, ~ff-launcher-*~ scripts |
 
 On Linux, claude-airlock is cloned a second time, to =~/.local/share/claude-airlock=.
-~airlock-dashboard.service~ runs the dashboard from there, so never open that clone
-in a session. To update it:
+That clone is the one on ~PATH~, and ~airlock-dashboard.service~ runs the dashboard
+from it, so never open it in a session. The one in =~/code= is for working on it. To
+update the second clone:
 
 #+begin_src shell
 git -C ~/.local/share/claude-airlock pull && systemctl --user restart airlock-dashboard

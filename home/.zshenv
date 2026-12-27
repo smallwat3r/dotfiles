@@ -33,8 +33,10 @@ fi
 # when missing so a parent shell's PATH keeps its order (an activated venv,
 # sshd's environment). The session PATH itself comes from
 # environment.d/10-path.conf on Linux, and from the exec settings of
-# aerospace.toml for what AeroSpace starts on macOS.
-for __dir in "$HOME/.npm-global/bin" "$HOME/.cargo/bin" "$HOME/go/bin" "$HOME/code/claude-airlock/bin" "$HOME/.emacs.d/bin" "$HOME/.local/bin"; do
+# aerospace.toml for what AeroSpace starts on macOS. claude-airlock runs from
+# its second clone, no session can change that one, or from ~/code where there
+# is none, as on macOS.
+for __dir in "$HOME/.npm-global/bin" "$HOME/.cargo/bin" "$HOME/go/bin" "$HOME/code/claude-airlock/bin" "$HOME/.local/share/claude-airlock/bin" "$HOME/.emacs.d/bin" "$HOME/.local/bin"; do
   path_prepend "$__dir"
 done
 unset __dir
