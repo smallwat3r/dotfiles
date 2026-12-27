@@ -57,6 +57,14 @@ On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 | [[https://github.com/smallwat3r/claude-airlock][claude-airlock]] | =~/code/claude-airlock=      | Docker sandbox for Claude Code           |
 | [[https://github.com/smallwat3r/firefox-wm][firefox-wm]]     | =~/code/firefox-wm=          | Minimal Firefox, ~ff-launcher-*~ scripts |
 
+On Linux, claude-airlock is cloned a second time, to =~/.local/share/claude-airlock=.
+~airlock-dashboard.service~ runs the dashboard from there, so never open that clone
+in a session. To update it:
+
+#+begin_src shell
+git -C ~/.local/share/claude-airlock pull && systemctl --user restart airlock-dashboard
+#+end_src
+
 *** gVisor
 
 On Linux, claude-airlock sessions run under [[https://gvisor.dev][gVisor]], which ~make bootstrap~ does

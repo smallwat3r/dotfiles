@@ -1,0 +1,20 @@
+# Keeps claude-airlock --dashboard running, which starts the sessions asked
+# for from the dashboard (CLAUDE_AIRLOCK_DASHBOARD_START=1 in
+# ~/.config/claude-airlock/config, not in this repository). It runs from a
+# clone that is never opened in a session: the launcher starts none from
+# ~/code/claude-airlock, whose code a session could have changed. Update it
+# with git pull there, then restart this service.
+[Unit]
+Description=claude-airlock dashboard
+ConditionPathExists=%h/.local/share/claude-airlock/bin/claude-airlock
+
+[Service]
+ExecStart=%h/.local/share/claude-airlock/bin/claude-airlock --dashboard
+# Leaves the sessions it started running when it stops
+KillMode=process
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
