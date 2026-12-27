@@ -411,6 +411,34 @@ install_claude_airlock() {
   [ "$DISTRO" = macos ] || clone claude-airlock ~/.local/share/claude-airlock
 }
 
+# Written here rather than stowed, as it holds the machine's name on the
+# tailnet. The launcher refuses the DASHBOARD_ settings from the
+# environment, so they cannot go in .zshenv and environment.d.
+configure_claude_airlock() {
+  local config="$HOME/.config/claude-airlock/config" tailscale=tailscale name
+  [ -e "$config" ] && return
+  step 'Configuring claude-airlock'
+  [ "$DISTRO" = macos ] && tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+  name=$("$tailscale" status --json 2>/dev/null |
+    jq -r '.Self.DNSName // "" | rtrimstr(".")') || name=
+  if [ -z "$name" ]; then
+    warn 'Not on the tailnet yet, run this again once it is'
+    return 0
+  fi
+  mkdir -p "${config%/*}"
+  cat > "$config" <<EOF
+# Read-only in every session, the host's skills point at this kit
+CLAUDE_AIRLOCK_PROTECT=~/claude-shared/ux-ui-agent-skills
+# Where other machines reach the dashboard, through tailscale serve
+CLAUDE_AIRLOCK_DASHBOARD_URL=https://$name
+# From the dashboard, type into the sessions, start new ones and browse
+# the code of the projects
+CLAUDE_AIRLOCK_DASHBOARD_TERMINAL=1
+CLAUDE_AIRLOCK_DASHBOARD_START=1
+CLAUDE_AIRLOCK_DASHBOARD_CODE=1
+EOF
+}
+
 install_firefox_wm() {
   step 'Installing firefox-wm'
   clone firefox-wm ~/code/firefox-wm
@@ -467,6 +495,7 @@ else
 fi
 install_emacs
 install_claude_airlock
+configure_claude_airlock
 install_firefox_wm
 install_qmk
 
@@ -505,6 +534,10 @@ Remaining manual steps:
   - log out and back in for the new group memberships to apply (Linux)
   - yubikey-pam-setup      register the YubiKey for sudo and login (Linux)
   - tailscale up           join the tailnet
+  - make bootstrap         again once on the tailnet, writes the claude-airlock config,
+                           then log out and back in
+  - sudo tailscale serve --bg 29480
+                           serve the dashboard at that address
   - git clone https://nas.ts.smallwat3r.com/git/smallwat3r/notes.git ~/notes
                            after the tailnet and a token from `make forgejo-token`
                            in the homelab repo, notes-sync fails until then
