@@ -60,10 +60,10 @@ On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 On Linux, claude-airlock is cloned a second time, to =~/.local/share/claude-airlock=.
 That clone is the one on ~PATH~, and ~airlock-dashboard.service~ runs the dashboard
 from it, so never open it in a session. The one in =~/code= is for working on it. To
-update the second clone:
+update the second clone once a change is pushed, and restart the dashboard on it:
 
 #+begin_src shell
-git -C ~/.local/share/claude-airlock pull && systemctl --user restart airlock-dashboard
+airlock-update
 #+end_src
 
 *** gVisor
