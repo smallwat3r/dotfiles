@@ -28,6 +28,12 @@ setopt extended_glob
 : "${TERM:=xterm-256color}"
 export TERM
 
+# SSH does not pass COLORTERM on. Without it Emacs rounds its theme to 256
+# colours, where the selection is the same as the background.
+if [[ -n $SSH_CONNECTION && $TERM == (foot|tmux|xterm)* ]]; then
+  export COLORTERM="${COLORTERM:-truecolor}"
+fi
+
 load_zsh_dir() {
   local dir=$1 file
   [[ -d $dir && -r $dir ]] || return 0
