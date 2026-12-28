@@ -6,6 +6,12 @@ setopt no_global_rcs
 : "${XDG_CONFIG_HOME:=$HOME/.config}"
 export XDG_CONFIG_HOME
 
+# Tailscale SSH leaves it unset, and without it emacsclient does not find the
+# running Emacs, nor systemctl --user the services
+if [[ -z $XDG_RUNTIME_DIR && -O /run/user/$UID ]]; then
+  export XDG_RUNTIME_DIR=/run/user/$UID
+fi
+
 # use unique arrays for paths
 typeset -U path
 
