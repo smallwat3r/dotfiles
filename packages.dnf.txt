@@ -81,6 +81,7 @@ lsof                                     A utility which lists open files on a L
 lxpolkit                                 Simple PolicyKit authentication agent
 mako                                     Lightweight Wayland notification daemon
 meson                                    High productivity build system
+mosh                                     Remote shell over UDP, for slow or unreliable links
 msmtp                                    SMTP client
 nautilus                                 File manager for GNOME
 network-manager-applet                   NetworkManager system tray applet

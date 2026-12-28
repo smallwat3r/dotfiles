@@ -136,8 +136,8 @@ cd ~/dotfiles
 make bootstrap
 #+end_src
 
-It only sets up zsh, tmux and ssh, to reach the other machines from, with a stock
-Vim as the editor. Every Termux session starts in tmux, and takes back a detached
-tmux session before opening a new one.
+It only sets up zsh, tmux, ssh and mosh, to reach the other machines from, with a
+stock Vim as the editor. Every Termux session starts in tmux, and takes back a
+detached tmux session before opening a new one.
 
 A distribution running in PRoot takes all of ~home~ instead, with ~make stow~.

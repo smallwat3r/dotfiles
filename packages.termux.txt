@@ -2,6 +2,7 @@
 # git, make and stow are only there to install the dotfiles
 git
 make
+mosh
 openssh
 stow
 tmux
