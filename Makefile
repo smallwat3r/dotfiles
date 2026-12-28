@@ -1,7 +1,8 @@
-SHELL := /bin/bash
+# No path, Termux has no /bin
+SHELL := bash
 
-# Colours only when there is a terminal to show them
-TPUT    := $(if $(TERM),tput,true)
+# Colours only when there is a terminal to show them, Termux starts without tput
+TPUT    := $(if $(and $(TERM),$(shell command -v tput)),tput,true)
 SUCCESS := $(shell $(TPUT) setaf 40)
 INFO    := $(shell $(TPUT) setaf 111)
 WARNING := $(shell $(TPUT) setaf 178)
@@ -12,22 +13,31 @@ SGR0    := $(shell $(TPUT) sgr0)
 # Finder drops .DS_Store into any dir it opens, in the packages they would
 # clash with the ones already under ~ and abort the whole stow
 STOW_IGNORE := --ignore='\.DS_Store'
-STOW_OPTS := --verbose=1 --no-folding $(STOW_IGNORE)
+# Expanded on use, as Termux adds to STOW_IGNORE below
+STOW_OPTS = --verbose=1 --no-folding $(STOW_IGNORE)
 # --restow and --delete only act on the packages named after them, before them
 # stow neither prunes stale links nor splits up folded directories
 
-# home is stowed everywhere, macos on top of it on a Mac, root (system
-# files under /) on Linux only
+# home is stowed everywhere, macos on top of it on a Mac, termux in Termux on
+# Android, root (system files under /) on Linux only
 UNAME := $(shell uname -s)
+TERMUX := $(filter Android,$(shell uname -o 2>/dev/null))
 ifeq ($(UNAME),Darwin)
 PACKAGES := home macos
+else ifneq ($(TERMUX),)
+PACKAGES := home termux
+# Only zsh, tmux and ssh, the first three ignore all but what they name
+STOW_IGNORE += --ignore='^(?!\.(config|ssh|zsh|zshenv|zshrc)(/|$$)).*' \
+    --ignore='^\.config/(?!tmux(/|$$)).*' \
+    --ignore='^\.zsh/tools/(?!(10-syntax-highlighting|20-ssh|20-tmux)\.zsh$$).*' \
+    --ignore='^\.zsh/functions/(local-ip|o)'
 else
 PACKAGES := home
 endif
 
-# PRoot, as in Termux on Android, has no systemd and no system of its own to
-# configure, only the links under ~ apply there
-PROOT := $(findstring PRoot,$(shell uname -r))
+# Termux, and the distributions it runs in PRoot, have no systemd and no system
+# of their own to configure, only the links under ~ apply there
+HOME_ONLY := $(TERMUX)$(findstring PRoot,$(shell uname -r))
 
 # launchd skips links in ~/Library/LaunchAgents, the agents are copied
 LAUNCH_AGENTS := $(wildcard launchd/*.plist)
@@ -39,7 +49,7 @@ NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
 
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
-    macos/.zsh/tools/*.zsh)
+    macos/.zsh/tools/*.zsh termux/.zsh/core/*.zsh)
 
 .PHONY: help bootstrap stow unstow dry-run theme lint _dirs _requirements
 
@@ -52,7 +62,7 @@ help: ## Show this help menu and exit
 # SELinux relabelling only applies on Fedora, Debian has no semanage/restorecon
 SELINUX := $(shell command -v selinuxenabled >/dev/null && selinuxenabled && echo yes)
 
-bootstrap: ## Provision a fresh Fedora, Debian or macOS install (packages, services, stow)
+bootstrap: ## Provision a fresh Fedora, Debian, macOS or Termux install (packages, services, stow)
 	@./bootstrap.sh
 
 stow: _requirements _dirs ## Stow all the dotfiles
@@ -70,7 +80,7 @@ ifeq ($(UNAME),Darwin)
 	@if pgrep -x AeroSpace >/dev/null; then aerospace reload-config; \
 		else open -a AeroSpace || echo '$(WARNING)*** AeroSpace is not installed$(SGR0)'; fi
 	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@31
-else ifeq ($(PROOT),)
+else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --restow root
 ifeq ($(SELINUX),yes)
@@ -105,7 +115,7 @@ ifeq ($(UNAME),Darwin)
 		launchctl bootout gui/$$(id -u) "$$dst" 2>/dev/null || true; \
 		rm -f "$$dst"; \
 	done
-else ifeq ($(PROOT),)
+else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --delete root
 ifeq ($(SELINUX),yes)
@@ -121,7 +131,7 @@ endif
 dry-run: _requirements ## Show what would be linked (no changes made)
 	@echo '$(INFO)** Dry run - no changes will be made$(SGR0)'
 	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target "$(HOME)" $(PACKAGES) 2>&1 || true
-ifeq ($(filter Darwin,$(UNAME))$(PROOT),)
+ifeq ($(filter Darwin,$(UNAME))$(HOME_ONLY),)
 	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target '/' root 2>&1 || true
 endif
 
@@ -136,11 +146,15 @@ lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
 
 _dirs:
-	@install -d -m 700 ~/.ssh ~/.gnupg ~/.gnupg-card
+	@install -d -m 700 ~/.ssh
 	@# a dangling ~/.ssh/sockets link (old stow layout, home dir copied from
 	@# another machine) makes mkdir -p fail with 'File exists', drop it first
 	@if [ -L ~/.ssh/sockets ] && [ ! -e ~/.ssh/sockets ]; then rm ~/.ssh/sockets; fi
-	@mkdir -p ~/.local/bin ~/.ssh/sockets ~/.config/Yubico ~/taildrop
+	@mkdir -p ~/.ssh/sockets
+ifeq ($(TERMUX),)
+	@install -d -m 700 ~/.gnupg ~/.gnupg-card
+	@mkdir -p ~/.local/bin ~/.config/Yubico ~/taildrop
+endif
 
 _requirements:
 	@stow --version >/dev/null 2>&1 || (echo '$(WARNING)*** Stow is required$(SGR0)'; exit 1)

@@ -1,0 +1,9 @@
+# Termux packages, installed by bootstrap.sh
+# git, make and stow are only there to install the dotfiles
+git
+make
+openssh
+stow
+tmux
+vim
+zsh

@@ -2,7 +2,7 @@
 
 Personal dotfiles for Fedora with sway, managed with [[https://www.gnu.org/software/stow/][GNU Stow]]. Debian and
 Raspberry Pi OS are supported too, and so is [[#macos][macOS]], though it sees far less use and
-can be rough.
+can be rough. [[#termux][Termux]] on Android gets a minimal version.
 
 They are tailored to my own workflow and change often, so back up your existing
 setup before installing them.
@@ -34,11 +34,12 @@ steps left to do by hand.
 |----------------+----------------------------------------------------------------|
 | ~home~         | User configs, linked into ~$HOME~                              |
 | ~macos~        | macOS configs, linked into ~$HOME~ on top of ~home~ on a Mac   |
+| ~termux~       | Termux configs, linked into ~$HOME~ with a few of ~home~       |
 | ~root~         | System configs, linked into ~/~ on Linux                       |
 | ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ on Linux                |
 | ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=        |
 | ~theme~        | The palette and font every app's config is generated from      |
-| ~packages.*~   | Packages for Fedora (dnf), Debian (apt) and both (flatpak)     |
+| ~packages.*~   | Packages for Fedora (dnf), Debian (apt), Termux and flatpak    |
 | ~Brewfile~     | Packages for macOS                                             |
 
 On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
@@ -119,3 +120,24 @@ as the modifier:
 Focus parent, the pointer reset and the screen recording script have no
 counterpart, use Cmd-Shift-5 to record. The earlier macOS configuration is at the
 ~macos-last~ tag.
+
+** Termux
+:PROPERTIES:
+:CUSTOM_ID: termux
+:END:
+
+On an Android phone or tablet, in Termux itself:
+
+#+begin_src shell
+pkg upgrade
+pkg install git make
+git clone https://github.com/smallwat3r/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+make bootstrap
+#+end_src
+
+It only sets up zsh, tmux and ssh, to reach the other machines from, with a stock
+Vim as the editor. Every Termux session starts in tmux, and takes back a detached
+tmux session before opening a new one.
+
+A distribution running in PRoot takes all of ~home~ instead, with ~make stow~.

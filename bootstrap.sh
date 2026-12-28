@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# bootstrap.sh - provision a fresh Fedora, Debian or macOS install from these
-# dotfiles
+# bootstrap.sh - provision a fresh Fedora, Debian, macOS or Termux install from
+# these dotfiles
 #
 # Enables the third-party repositories, installs everything listed in
 # packages.dnf.txt (Fedora) or packages.apt.txt (Debian / Raspberry Pi OS)
@@ -17,14 +17,17 @@
 # On macOS it starts under the system bash 3.2, keep the shared steps
 # working there.
 #
+# Termux on Android only gets packages.termux.txt, zsh as its shell and the few
+# dotfiles that apply there.
+#
 # Usage: ./bootstrap.sh
 #
 set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")"
 
-# PRoot, as in Termux on Android, has no systemd and no system of its own to
-# provision
+# PRoot, as in the distributions Termux runs, has no systemd and no system of
+# its own to provision
 if [[ $(uname -r) == *PRoot* ]]; then
   echo 'Nothing to provision in PRoot, run make stow instead' >&2
   exit 1
@@ -32,6 +35,8 @@ fi
 
 if [ "$(uname -s)" = Darwin ]; then
   DISTRO=macos
+elif [ "$(uname -o)" = Android ]; then
+  DISTRO=termux
 else
   # shellcheck source=/dev/null
   . /etc/os-release
@@ -168,6 +173,11 @@ install_packages() {
     step 'Installing Homebrew packages'
     # One cask failing (a download, a licence) leaves the rest installed
     brew bundle --file=Brewfile || warn 'some Homebrew packages failed, re-run brew bundle'
+    return
+  fi
+  if [ "$DISTRO" = termux ]; then
+    step 'Installing Termux packages'
+    manifest packages.termux.txt | xargs pkg install -y
     return
   fi
   if [ "$DISTRO" = debian ]; then
@@ -479,6 +489,16 @@ install_qmk() {
   [ -d ~/qmk_firmware ] || qmk setup -y
   sh ~/qmk_firmware/util/install_udev.sh
 }
+
+if [ "$DISTRO" = termux ]; then
+  install_packages
+  stow_dotfiles
+  step 'Setting zsh as the shell'
+  chsh -s zsh
+  step 'Done'
+  echo 'Close this session and open a new one, it starts in tmux'
+  exit
+fi
 
 if [ "$DISTRO" = macos ]; then
   install_homebrew

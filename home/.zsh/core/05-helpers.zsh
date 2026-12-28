@@ -16,7 +16,8 @@ has() {
 # Clipboard operations
 # Usage: echo "text" | clip
 clip() {
-  if [[ (-n $SSH_CONNECTION || $(uname -r) == *PRoot*) && -w /dev/tty ]]; then
+  if [[ (-n $SSH_CONNECTION || $OSTYPE == linux-android* || $(uname -r) == *PRoot*) &&
+        -w /dev/tty ]]; then
     # Over SSH, and in Termux on Android, the terminal sets the clipboard
     # itself (OSC 52). First, as the tools below may be installed there but
     # have no display, or not the one in front of the user.

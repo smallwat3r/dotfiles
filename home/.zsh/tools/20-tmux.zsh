@@ -2,7 +2,7 @@
 #
 # Quick shortcuts for session control: tks (kill), tksa (kill all),
 # tls (list), sp/vs (split panes). Terminals opened from sway start
-# tmux directly ($term in sway/config).
+# tmux directly ($term in sway/config), Termux from core/00-tmux.zsh.
 
 has tmux || return
 

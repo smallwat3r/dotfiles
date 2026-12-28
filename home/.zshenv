@@ -49,6 +49,7 @@ unset __dir
 export PATH  # syncs with $path
 
 export EDITOR="ec"
+[[ $OSTYPE == linux-android* ]] && export EDITOR="vim"  # no Emacs in Termux
 export LANG="en_US.UTF-8"
 export LANGUAGE="en_US.UTF-8"
 export CLICOLOR=1

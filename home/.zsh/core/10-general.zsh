@@ -34,6 +34,9 @@ HISTFILE="${HOME}/.zsh_history"
 HISTSIZE=1000000
 SAVEHIST="${HISTSIZE}"
 
+# Emacs keys, zsh would take the vi ones from an $EDITOR such as vim
+bindkey -e
+
 # ensure keys are mapped correctly
 bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
