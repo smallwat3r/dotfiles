@@ -7,6 +7,7 @@ alias c='clear'
 alias p='pwd'
 alias qq='exit'
 alias e="$EDITOR"
+alias et='ec -nw'  # Emacs in this terminal
 
 # Handy to allow ignoring prompt characters when copying commands from
 # documentation. Also acts as an alias to make a command not appear in

@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 # Open file(s) in emacsclient.
 # Creates a new frame if none exists, otherwise reuses the current frame.
-# Usage: ec [file...]
+# Usage: ec [-nw] [file...]
+#   -nw  open in this terminal and wait there, always the case over SSH
 set -euo pipefail
+
+# Over SSH a window would open on the screen of this machine, and PRoot, as in
+# Termux on Android, has no display
+in_terminal=false
+if [[ ${1:-} == -nw ]]; then
+  in_terminal=true
+  shift
+elif [[ -n ${SSH_CONNECTION:-} || $(uname -r) == *PRoot* ]]; then
+  in_terminal=true
+fi
 
 # Start daemon if not running and wait for it to be ready
 if ! emacsclient -e '(progn)' &>/dev/null; then
@@ -17,14 +28,16 @@ if ! emacsclient -e '(progn)' &>/dev/null; then
   done
 fi
 
-# PRoot, as in Termux on Android, has no display: open in this terminal and
-# wait there. In a terminal of Emacs itself, such as Eat, no frame can be
-# opened, the current one shows the file.
-if [[ $(uname -r) == *PRoot* ]]; then
-  if [[ -z ${INSIDE_EMACS:-} ]]; then exec emacsclient -nw "$@"; fi
-  if (( $# )); then exec emacsclient "$@"; fi
-  exit 0
+# In a terminal of Emacs itself, such as Eat, no frame can be opened, the
+# current one shows the file. INSIDE_EMACS is "<version>,eat" there, and "1" in
+# the terminal windows opened from Emacs.
+if [[ ${INSIDE_EMACS:-} == *,* ]]; then
+  if (( ! $# )); then exit 0; fi
+  if $in_terminal; then exec emacsclient "$@"; fi
+  exec emacsclient -n "$@"
 fi
+
+if $in_terminal; then exec emacsclient -nw "$@"; fi
 
 # Reuse existing visible GUI frame if one exists, otherwise create a new one
 # The daemon creates an invisible frame by default - we only want visible GUI frames
