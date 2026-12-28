@@ -37,7 +37,14 @@ if [[ ${INSIDE_EMACS:-} == *,* ]]; then
   exec emacsclient -n "$@"
 fi
 
-if $in_terminal; then exec emacsclient -nw "$@"; fi
+if $in_terminal; then
+  # Emacs opens the terminal by its path. The one of a Tailscale SSH session
+  # belongs to root, those of tmux to the user.
+  if tty=$(tty) && [[ ! -r $tty || ! -w $tty ]] && command -v tmux >/dev/null; then
+    exec tmux new-session emacsclient -nw "$@"
+  fi
+  exec emacsclient -nw "$@"
+fi
 
 # Reuse existing visible GUI frame if one exists, otherwise create a new one
 # The daemon creates an invisible frame by default - we only want visible GUI frames
