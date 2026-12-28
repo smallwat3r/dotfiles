@@ -16,9 +16,10 @@ has() {
 # Clipboard operations
 # Usage: echo "text" | clip
 clip() {
-  if [[ $(uname -r) == *PRoot* && -w /dev/tty ]]; then
-    # Termux on Android, the terminal sets the clipboard itself (OSC 52).
-    # First, as the tools below may be installed there but have no display.
+  if [[ (-n $SSH_CONNECTION || $(uname -r) == *PRoot*) && -w /dev/tty ]]; then
+    # Over SSH, and in Termux on Android, the terminal sets the clipboard
+    # itself (OSC 52). First, as the tools below may be installed there but
+    # have no display, or not the one in front of the user.
     # Termux takes 8192 characters, "52;c;" included, and prints the rest.
     local data="$(base64 -w0)"
     if (( $#data > 8187 )); then
