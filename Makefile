@@ -47,6 +47,9 @@ AGENTS_DIR := $(HOME)/Library/LaunchAgents
 NM_HOOKS := $(wildcard dispatcher.d/*)
 NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
 
+# Termux 0.119 and later ignore a linked termux.properties, it is copied
+TERMUX_PROPERTIES := .termux/termux.properties
+
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
     macos/.zsh/tools/*.zsh termux/.zsh/core/*.zsh)
@@ -80,6 +83,11 @@ ifeq ($(UNAME),Darwin)
 	@if pgrep -x AeroSpace >/dev/null; then aerospace reload-config; \
 		else open -a AeroSpace || echo '$(WARNING)*** AeroSpace is not installed$(SGR0)'; fi
 	@emacsclient -e '(progn)' &>/dev/null || brew services start emacs-plus@31
+else ifneq ($(TERMUX),)
+	@echo '$(INFO)** Installing the Termux app settings$(SGR0)'
+# Leaves an unchanged file alone, so the backup stays the one it replaced
+	@install -C -b -m 600 'termux/$(TERMUX_PROPERTIES)' '$(HOME)/$(TERMUX_PROPERTIES)'
+	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --restow root
@@ -115,6 +123,10 @@ ifeq ($(UNAME),Darwin)
 		launchctl bootout gui/$$(id -u) "$$dst" 2>/dev/null || true; \
 		rm -f "$$dst"; \
 	done
+else ifneq ($(TERMUX),)
+	@echo '$(INFO)** Removing the Termux app settings$(SGR0)'
+	@rm -f '$(HOME)/$(TERMUX_PROPERTIES)'
+	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --delete root
@@ -154,6 +166,8 @@ _dirs:
 ifeq ($(TERMUX),)
 	@install -d -m 700 ~/.gnupg ~/.gnupg-card
 	@mkdir -p ~/.local/bin ~/.config/Yubico ~/taildrop
+else
+	@install -d -m 700 ~/.termux
 endif
 
 _requirements:
