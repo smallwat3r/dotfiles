@@ -26,3 +26,15 @@ ssh() {
   fi
   return $rc
 }
+
+# Open tmux on a remote host over mosh, in the session given or in main, made
+# when missing. -D detaches its other clients, as mosh keeps the one of a closed
+# Termux on the host forever.
+# Usage: msh nas [session]
+if has mosh; then
+  msh() {
+    [[ -n $1 ]] || { echo 'Usage: msh [user@]host [session]' >&2; return 1; }
+    mosh "$1" -- tmux new-session -A -D -s "${2:-main}"
+  }
+  compdef _ssh_hosts msh
+fi
