@@ -5,17 +5,28 @@ set -euo pipefail
 
 command -v tuned-adm >/dev/null || { echo "tuned-adm required" >&2; exit 1; }
 
+ACTIVE_PROFILE=/etc/tuned/active_profile
+
+# From the file tuned keeps, as the bar asks every few seconds and tuned-adm has
+# a whole Python to start
 get_profile() {
-    tuned-adm active 2>/dev/null | sed 's/Current active profile: //'
+    local profile=
+    if [[ -r $ACTIVE_PROFILE ]]; then
+        read -r profile < "$ACTIVE_PROFILE" || true
+        echo "$profile"
+    else
+        tuned-adm active 2>/dev/null | sed 's/Current active profile: //'
+    fi
 }
 
 case "${1:-}" in
     status)
-        case "$(get_profile)" in
+        profile=$(get_profile)
+        case "$profile" in
             powersave) echo ECO ;;
             balanced) echo BAL ;;
             throughput-performance) echo PERF ;;
-            *) get_profile ;;
+            *) echo "$profile" ;;
         esac
         ;;
     cycle)
