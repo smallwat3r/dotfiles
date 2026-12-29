@@ -70,8 +70,9 @@ airlock-update
 
 *** gVisor
 
-On Linux, claude-airlock sessions run under [[https://gvisor.dev][gVisor]], which ~make bootstrap~ does
-not install. ~CLAUDE_AIRLOCK_RUNTIME= claude-airlock~ runs one without it.
+On Linux, claude-airlock sessions can run under [[https://gvisor.dev][gVisor]], which ~make bootstrap~ does
+not install. Without the steps below they run under Docker's own runtime. gVisor does
+not run on the default kernel of the Pi 5, as it does not support its 16K pages.
 
 Fedora has no package, so install the latest release by hand (=x86_64= and aarch64
 only), and run this again to update it. ~runsc~ and ~gvisor-bin/~ have to stay
@@ -96,7 +97,16 @@ Then register it with Docker. The restart stops the running containers.
 #+begin_src shell
 sudo /usr/local/bin/runsc install --runtime runsc-hostnet -- --network=host --host-uds=open
 sudo systemctl restart docker
-docker run --rm --runtime=runsc-hostnet hello-world
+#+end_src
+
+Once it runs a container, set it for the sessions of this machine. They then fail to
+start if it goes missing, rather than run without it.
+~CLAUDE_AIRLOCK_RUNTIME=runc claude-airlock~ runs one without it.
+
+#+begin_src shell
+mkdir -p ~/.config/claude-airlock
+docker run --rm --runtime=runsc-hostnet hello-world &&
+  echo CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet >> ~/.config/claude-airlock/config
 #+end_src
 
 ** macOS

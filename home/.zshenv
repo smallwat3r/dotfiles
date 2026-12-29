@@ -56,20 +56,14 @@ export CLICOLOR=1
 
 # claude-airlock defaults, mirrors environment.d/claude-airlock.conf for
 # shells started outside the sway session. The := form keeps a value set
-# for one run, e.g. CLAUDE_AIRLOCK_DOCKER_SOCKET=full claude-airlock. The runtime
-# uses = so that an empty value is kept too, CLAUDE_AIRLOCK_RUNTIME=
-# claude-airlock runs a session under Docker's own runtime, not gVisor.
-# gVisor is Linux only, Docker Desktop on macOS runs its own runtime.
+# for one run, e.g. CLAUDE_AIRLOCK_DOCKER_SOCKET=full claude-airlock. The
+# runtime is not set here, it goes in ~/.config/claude-airlock/config on the
+# machines that have gVisor (README.org).
 export CLAUDE_AIRLOCK_DOCKER_SOCKET="${CLAUDE_AIRLOCK_DOCKER_SOCKET:=1}"
 export CLAUDE_AIRLOCK_NET_FILTER="${CLAUDE_AIRLOCK_NET_FILTER:=0}"
 export CLAUDE_AIRLOCK_CACHE="${CLAUDE_AIRLOCK_CACHE:=1}"
 export CLAUDE_AIRLOCK_LINE_MODE="${CLAUDE_AIRLOCK_LINE_MODE:=1}"
 export CLAUDE_AIRLOCK_TMUX="${CLAUDE_AIRLOCK_TMUX:=1}"
-if [[ $OSTYPE == darwin* ]]; then
-  export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=}"
-else
-  export CLAUDE_AIRLOCK_RUNTIME="${CLAUDE_AIRLOCK_RUNTIME=runsc-hostnet}"
-fi
 export CLAUDE_AIRLOCK_EFFORT="${CLAUDE_AIRLOCK_EFFORT:=xhigh}"
 export CLAUDE_AIRLOCK_KEEP_DAYS="${CLAUDE_AIRLOCK_KEEP_DAYS:=90}"
 export CLAUDE_AIRLOCK_DASHBOARD="${CLAUDE_AIRLOCK_DASHBOARD:=always}"

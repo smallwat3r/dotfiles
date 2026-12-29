@@ -423,10 +423,11 @@ install_claude_airlock() {
 
 # Written here rather than stowed, as it holds the machine's name on the
 # tailnet. The launcher refuses the DASHBOARD_ settings from the
-# environment, so they cannot go in .zshenv and environment.d.
+# environment, so they cannot go in .zshenv and environment.d. Appended, as
+# the runtime may be there already (README.org, gVisor).
 configure_claude_airlock() {
   local config="$HOME/.config/claude-airlock/config" tailscale=tailscale name
-  [ -e "$config" ] && return
+  grep -q '^CLAUDE_AIRLOCK_DASHBOARD_URL=' "$config" 2>/dev/null && return
   step 'Configuring claude-airlock'
   [ "$DISTRO" = macos ] && tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
   name=$("$tailscale" status --json 2>/dev/null |
@@ -436,7 +437,7 @@ configure_claude_airlock() {
     return 0
   fi
   mkdir -p "${config%/*}"
-  cat > "$config" <<EOF
+  cat >> "$config" <<EOF
 # Read-only in every session, the host's skills point at this kit
 CLAUDE_AIRLOCK_PROTECT=~/claude-shared/ux-ui-agent-skills
 # Where other machines reach the dashboard, through tailscale serve
