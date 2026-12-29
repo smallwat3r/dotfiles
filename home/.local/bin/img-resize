@@ -8,15 +8,17 @@ usage() {
 Usage: ${0##*/} <image> <size>
 
 Size formats:
-  800x600    Resize to exact dimensions (may distort)
-  800x600!   Resize to exact dimensions (force)
-  800x600>   Shrink only if larger (preserve aspect)
+  800x600    Fit within (preserve aspect)
+  800x600!   Resize to exact dimensions (may distort)
+  800x600>   Fit within, only if larger (preserve aspect)
   800x       Resize width, auto height (preserve aspect)
   x600       Resize height, auto width (preserve aspect)
   50%        Scale by percentage
 
+Quote the sizes ending in ! or >, the shell would take these.
+
 Examples:
-  ${0##*/} screenshot.png 800x600>
+  ${0##*/} screenshot.png '800x600>'
   ${0##*/} photo.jpg 50%
   ${0##*/} image.png 1200x
 EOF
