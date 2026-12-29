@@ -452,8 +452,10 @@ EOF
 # Written here rather than stowed: claude-airlock mounts no file included by
 # a git config in a directory a session was given, such as this repository,
 # so the include in the stowed config is skipped there and commits would
-# get the personal identity.
+# get the personal identity. Only on a machine with a work config, run this
+# again once it is there.
 configure_git_work() {
+  [ -e ~/work/.gitconfig ] || return 0
   [ -e ~/.gitconfig ] && return
   step 'Including the work git config'
   cat > ~/.gitconfig <<'EOF'
