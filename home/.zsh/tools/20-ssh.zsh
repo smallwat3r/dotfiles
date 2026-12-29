@@ -66,3 +66,46 @@ if has mosh; then
   }
   compdef _ssh_hosts msh
 fi
+
+# The address on a remote host of a container, or of the claude-airlock session of
+# a project, which ends in -default when Emacs started it. The .capture container
+# of a session holds its network, when it has one.
+_ssh_container_ip() {
+  local -a names=({claude-$2,claude-$2-default,$2}{,.capture})
+  ssh "$1" "docker inspect -f \
+    '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' \
+    $names 2>/dev/null" | grep -m1 '^[0-9]'
+}
+
+# Open ports of a remote host on localhost, to see its dev servers in the browser
+# here, as mosh forwards none. NAME:PORT is a port inside a container, or in the
+# claude-airlock session of a project, where the server listens on 0.0.0.0.
+# Not with tailscale serve: the browser sends the cookies of the claude-airlock
+# dashboard to every port of the name it is served at.
+# Usage: fwd pocket4 8000 [5173 ...]
+#        fwd pocket4 blog:8000
+fwd() {
+  local usage='Usage: fwd [user@]host [name:]port...'
+  (( $# > 1 )) || { echo $usage >&2; return 1; }
+  local host=$1 spec name port target
+  local -a forwards urls
+  shift
+  for spec; do
+    port=${spec##*:}
+    name=${${spec%$port}%:}
+    target=localhost
+    # The name ends up in a command on the host
+    [[ $port == <-> && $name != *[^[:alnum:]_.-]* ]] \
+      || { echo $usage >&2; return 1; }
+    if [[ -n $name ]]; then
+      target=$(_ssh_container_ip "$host" "$name") \
+        || { echo "Could not find $name on $host" >&2; return 1; }
+    fi
+    forwards+=(-L "$port:$target:$port")
+    urls+=("http://localhost:$port")
+  done
+  print -l $urls 'Ctrl-C to stop'
+  # On a connection of its own, a shared one keeps the ports open after Ctrl-C
+  ssh -N -o ControlPath=none -o ExitOnForwardFailure=yes $forwards "$host"
+}
+compdef _ssh_hosts fwd
