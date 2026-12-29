@@ -34,7 +34,7 @@ fonts() { vars | grep '^font'; }
   done
 } > home/.config/foot/theme.ini
 
-# Termux: copied to ~/.termux by make stow, its font is made by theme/termux-font
+# Termux: copied to ~/.termux by make stow
 {
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
   echo "foreground=#$term_fg"

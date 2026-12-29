@@ -148,11 +148,4 @@ The app's own settings, ~termux.properties~ and the ~colors.properties~ that ~ma
 theme~ generates, are copied rather than linked. Run ~make stow~ again after
 changing them, the file replaced is kept with a =~= after its name.
 
-Termux takes a single font file, without a fallback for icons. A machine that has
-the font of the palette makes one with the Nerd Font symbols in it:
-
-#+begin_src shell
-ssh pocket4 dotfiles/theme/termux-font > ~/.termux/font.ttf && termux-reload-settings
-#+end_src
-
 A distribution running in PRoot takes all of ~home~ instead, with ~make stow~.
