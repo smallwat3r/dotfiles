@@ -47,6 +47,11 @@ if has mosh; then
     mosh "$1" -- sh -c \
       'perl -e "$1" 2>/dev/null; exec tmux new-session -A -D -s "$2"' \
       sh "$set_pixels" "${2:-main}"
+    local rc=$?
+    # The title carries the remote cursor (see tmux.conf), clear it to get the
+    # local one back
+    print -n '\e]2;\a'
+    return $rc
   }
   compdef _ssh_hosts msh
 fi
