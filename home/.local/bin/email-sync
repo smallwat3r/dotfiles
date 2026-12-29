@@ -4,5 +4,8 @@
 # still active, so only its timeout interrupts a running mbsync.
 set -euo pipefail
 
+# Nothing to do without email set up, mbsync reads either file
+[[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/isyncrc || -e $HOME/.mbsyncrc ]] || exit 0
+
 mbsync -a
 notmuch new

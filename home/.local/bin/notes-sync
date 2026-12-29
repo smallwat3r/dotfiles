@@ -8,6 +8,8 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=fal
 # post-commit would replace the clipboard with the hash of each commit
 export GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
 
+# Nothing to do on a machine without the notes
+[[ -d $HOME/notes ]] || exit 0
 cd "$HOME/notes"
 [[ -d .git ]] || { echo "notes-sync: ~/notes is not a git repo" >&2; exit 1; }
 

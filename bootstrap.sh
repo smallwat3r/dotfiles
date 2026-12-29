@@ -615,7 +615,7 @@ Remaining manual steps:
                            serve the dashboard at that address
   - git clone https://nas.ts.smallwat3r.com/git/smallwat3r/notes.git ~/notes
                            after the tailnet and a token from `make forgejo-token`
-                           in the homelab repo, notes-sync fails until then
+                           in the homelab repo, notes-sync does nothing until then
   - git -C ~/notes pull    once, paste the token from `pass show git/nas.ts.smallwat3r.com`,
                            git stores it in ~/.config/git/credentials-nas for the timer
   - git clone https://nas.ts.smallwat3r.com/git/smallwat3r/password-store.git ~/.password-store

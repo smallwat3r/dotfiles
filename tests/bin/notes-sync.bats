@@ -52,6 +52,13 @@ subjects() { git --git-dir=origin.git log --format=%s; }
     '## main...origin/main [ahead 1, behind 1]'
 }
 
+@test "notes-sync: does nothing on a machine without the notes" {
+  rm -rf "$HOME/notes"
+  run -0 "$BIN/notes-sync"
+  assert_output ''
+  [ ! -e "$HOME/notes" ]
+}
+
 @test "notes-sync: fails without a repository" {
   rm -rf "$HOME/notes/.git"
   run -1 "$BIN/notes-sync"

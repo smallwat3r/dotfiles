@@ -1,8 +1,5 @@
 [Unit]
 Description=Sync email with mbsync and index it with notmuch
-# Skipped on machines without email set up, mbsync reads either file
-ConditionPathExists=|%h/.config/isyncrc
-ConditionPathExists=|%h/.mbsyncrc
 
 [Service]
 Type=oneshot
