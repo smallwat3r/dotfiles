@@ -19,6 +19,9 @@ make bootstrap
 dotfiles and the [[#companion-repositories][companion repositories]]. It is safe to re-run, and ends with the
 steps left to do by hand.
 
+On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
+"Sway (dotfiles)" session to pick at the login screen.
+
 | Command          | Description                                              |
 |------------------+----------------------------------------------------------|
 | ~make bootstrap~ | Provision a fresh machine                                |
@@ -27,23 +30,6 @@ steps left to do by hand.
 | ~make dry-run~   | Preview the links without changing anything              |
 | ~make theme~     | Regenerate the colour and font configs                   |
 | ~make lint~      | Check the shell scripts                                  |
-
-** Structure
-
-| Path           | Description                                                    |
-|----------------+----------------------------------------------------------------|
-| ~home~         | User configs, linked into ~$HOME~                              |
-| ~macos~        | macOS configs, linked into ~$HOME~ on top of ~home~ on a Mac   |
-| ~termux~       | Termux configs, linked into ~$HOME~ with a few of ~home~       |
-| ~root~         | System configs, linked into ~/~ on Linux                       |
-| ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ on Linux                |
-| ~logind.d~     | systemd-logind settings, copied to ~/etc~ on Linux             |
-| ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=        |
-| ~theme~        | The palette and font every app's config is generated from      |
-| ~packages~     | Packages for Fedora, Debian, Termux, flatpak and macOS (brew)  |
-
-On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
-"Sway (dotfiles)" session to pick at the login screen.
 
 ** Companion repositories
 :PROPERTIES:
