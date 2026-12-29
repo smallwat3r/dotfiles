@@ -22,7 +22,7 @@ clip() {
     # itself (OSC 52). First, as the tools below may be installed there but
     # have no display, or not the one in front of the user.
     # Termux takes 8192 characters, "52;c;" included, and prints the rest.
-    local data="$(base64 -w0)"
+    local data="$(base64 | tr -d '\n')"  # macOS has no -w0
     if (( $#data > 8187 )); then
       echo 'Too long for the clipboard of Termux, 6 KB at most.' >&2
       return 1
