@@ -104,6 +104,8 @@ else ifeq ($(HOME_ONLY),)
 ifeq ($(SELINUX),yes)
 	@sudo restorecon $(SYSTEM_FILES)
 endif
+# For the drop-ins, which their services take when they next start
+	-@sudo systemctl daemon-reload
 # Not restarted, that can end the graphical session
 	-@sudo systemctl reload systemd-logind.service
 	@echo '$(INFO)** Enabling user services$(SGR0)'
@@ -140,6 +142,7 @@ else ifeq ($(HOME_ONLY),)
 	-@systemctl --user daemon-reload
 	@echo '$(INFO)** Removing the system files$(SGR0)'
 	@sudo rm -f $(SYSTEM_FILES)
+	-@sudo systemctl daemon-reload
 	-@sudo systemctl reload systemd-logind.service
 endif
 	@echo ''
