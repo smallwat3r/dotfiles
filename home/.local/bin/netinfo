@@ -17,17 +17,33 @@ if [[ "$1" == "scan" ]]; then
     exit 0
 fi
 
-devices=""
-while read -r nip _ mac state; do
-    [[ "$state" == FAILED || "$state" == INCOMPLETE || -z "$mac" ]] && continue
-    name=$(timeout 0.2 getent hosts "$nip" | awk '{print $2}')
-    [[ -z "$name" ]] && name=$(timeout 0.5 avahi-resolve-address "$nip" 2>/dev/null | awk '{print $2}')
-    devices+=$(printf '%-15s %s %s' "$nip" "$mac" "$name")'\n'
-done < <(ip -4 neigh show dev "$dev" | sort -t. -k4 -n)
+row() { printf '%-15s %s %s\n' "$1" "$2" "$3"; }
 
-tooltip="LAN (${dev})\\n"
-tooltip+="----------\\n"
-tooltip+="$(printf '%-15s %s %s' "$ip" "$(cat /sys/class/net/"$dev"/address)" "$(hostname)")\\n"
-tooltip+="${devices%\\n}"
+# A device with its name, from DNS or else mDNS
+device() {
+    local name
+    name=$(timeout 0.2 getent hosts "$1" | awk '{print $2}')
+    [[ -z "$name" ]] && name=$(timeout 0.5 avahi-resolve-address "$1" 2>/dev/null | awk '{print $2}')
+    row "$1" "$2" "$name"
+}
 
-printf '{"text": " %s ", "tooltip": "<tt>%s</tt>"}' "$ip" "$tooltip"
+# Names are looked up side by side, 32 at a time, a device without one takes the
+# whole of both timeouts
+devices() {
+    local nip mac state n=0
+    while read -r nip _ mac state; do
+        [[ "$state" == FAILED || "$state" == INCOMPLETE || -z "$mac" ]] && continue
+        device "$nip" "$mac" &
+        (( ++n % 32 )) || wait
+    done < <(ip -4 neigh show dev "$dev")
+    wait
+}
+
+# jq escapes the names, which the devices pick themselves, for JSON and for the
+# markup of the tooltip
+{
+    echo "LAN ($dev)"
+    echo "----------"
+    row "$ip" "$(cat /sys/class/net/"$dev"/address)" "$(hostname)"
+    devices | sort -t. -k4 -n
+} | jq -Rsc --arg ip "$ip" '{text: " \($ip) ", tooltip: "<tt>\(rtrimstr("\n") | @html)</tt>"}'
