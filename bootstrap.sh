@@ -193,7 +193,8 @@ install_packages() {
   fi
 
   step 'Installing dnf packages'
-  manifest packages/dnf.txt | xargs sudo dnf install -y
+  # One package gone from the repositories leaves the rest installed
+  manifest packages/dnf.txt | xargs sudo dnf install -y --skip-unavailable
 
   install_flatpaks
 }
