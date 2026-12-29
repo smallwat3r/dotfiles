@@ -89,12 +89,15 @@ clip_forget() {
 }
 
 # Copy a secret, keep it out of the clipboard history, and clear it after a
-# delay, unless something else was copied since
+# delay, unless something else was copied since. cliphist does not store what
+# wl-copy 2.3 or later marks as sensitive. With an older one it does, and traces
+# stay in its file even once clip_forget has dropped the entry.
 # Usage: echo "secret" | clip_secure [delay]
 clip_secure() {
-    local content
+    local content sensitive=()
     content=$(cat)
-    printf '%s' "$content" | clip
+    [[ $(wl-copy --help 2>&1) != *--sensitive* ]] || sensitive=(--sensitive)
+    printf '%s' "$content" | wl-copy "${sensitive[@]}"
     clip_clear "${1:-45}" "$content"
     clip_forget "$content" || true
 }

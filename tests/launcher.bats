@@ -5,20 +5,26 @@ load helper
 
 # A clipboard in a file, with a cliphist that has an entry per file and shows
 # them as the real one does: 100 characters, and spaces squeezed
+# Usage: desktop [option that wl-copy has besides --clear]
 desktop() {
+  export WL_COPY_OPTIONS=${1:-}
   export BOARD=$BATS_TEST_TMPDIR/board HISTORY=$BATS_TEST_TMPDIR/history
   mkdir "$HISTORY"
   stub wl-copy <<'EOS'
-if [ "${1:-}" = --clear ]; then : > "$BOARD"; exit; fi
+case ${1:-} in
+  --help) echo "Options: --clear $WL_COPY_OPTIONS"; exit ;;
+  --clear) : > "$BOARD"; exit ;;
+  --sensitive) [[ $WL_COPY_OPTIONS == *--sensitive* ]] || exit 1 ;;
+esac
 cat > "$BOARD"
-cliphist store < "$BOARD"
+[ "${1:-}" = --sensitive ] || cliphist store < "$BOARD"
 EOS
   stub wl-paste <<'EOS'
 cat "$BOARD"
 EOS
   stub cliphist <<'EOS'
 case $1 in
-  store) cat > "$HISTORY/$(( $(find "$HISTORY" -type f | wc -l) + 100 ))" ;;
+  store) touch "$HISTORY.stored"; cat > "$HISTORY/$(( $(find "$HISTORY" -type f | wc -l) + 100 ))" ;;
   list)
     for f in $(ls -r "$HISTORY"); do
       printf '%s\t%s\n' "$f" "$(tr -s '[:space:]' ' ' < "$HISTORY/$f" | cut -c1-100)"
@@ -45,6 +51,13 @@ copy_secret() {
     [ "$(cat "$BOARD")" = "$secret" ]
     [ "$(cat "$HISTORY"/*)" = 'a copy that mentions matt' ]
   done
+}
+
+@test "clip_secure: never gives a secret to the history when wl-copy can mark it" {
+  desktop --sensitive
+  copy_secret hunter2
+  [ "$(cat "$BOARD")" = hunter2 ]
+  [ ! -e "$HISTORY.stored" ]
 }
 
 @test "clip_secure: clears the clipboard after the delay" {
