@@ -71,14 +71,32 @@ clip_wipe() {
     wl-copy --clear
 }
 
-# Copy a secret and clear it after a delay, unless something else was copied
-# since
+# Drop a copy from the history of cliphist, after a pause for it to be stored.
+# It is among the newest entries, and compared in full: the list only has the
+# start of each, with the spaces squeezed. The content goes through pipes, so
+# that it never appears in argv.
+# Usage: clip_forget content
+clip_forget() {
+    has cliphist || return 0
+    sleep 0.5
+    local entry
+    while IFS= read -r entry; do
+        if [[ $(printf '%s\n' "$entry" | cliphist decode) == "$1" ]]; then
+            printf '%s\n' "$entry" | cliphist delete
+            return
+        fi
+    done < <(cliphist list | head -n 5) 2>/dev/null
+}
+
+# Copy a secret, keep it out of the clipboard history, and clear it after a
+# delay, unless something else was copied since
 # Usage: echo "secret" | clip_secure [delay]
 clip_secure() {
     local content
     content=$(cat)
     printf '%s' "$content" | clip
     clip_clear "${1:-45}" "$content"
+    clip_forget "$content" || true
 }
 
 # Clipboard history manager, with cliphist's list and decode

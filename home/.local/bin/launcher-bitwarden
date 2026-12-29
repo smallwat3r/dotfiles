@@ -4,7 +4,7 @@
 #
 # Interactively select a credential from your Bitwarden vault and copy
 # a field (password, username, or TOTP) to the clipboard. The clipboard
-# is automatically cleared after the first paste for security.
+# is cleared after 45 seconds, and its history does not keep the field.
 #
 # Dependencies: rbw, fzf, jq, wl-copy/xclip (Linux)
 #
@@ -25,20 +25,6 @@ load_history() {
         [[ -z ${history_rank[$entry]+x} ]] && history_rank[$entry]=$rank
         ((rank++))
     done < "$history_file"
-}
-
-clip_secret() {
-    local content
-    content=$(cat)
-    printf '%s' "$content" | clip_secure
-    # Drop it from the clipboard history. The match goes through a pipe so
-    # the secret never appears in argv, after a pause for cliphist to store
-    # it. Matched on the first line, cliphist previews are single line.
-    if has cliphist; then
-        sleep 0.5
-        cliphist list | grep -F -f <(printf '%s\n' "$content" | grep -m1 .) \
-            | cliphist delete >/dev/null 2>&1 || true
-    fi
 }
 
 list_items() {
@@ -97,5 +83,5 @@ else
     [[ -z $selected ]] && exit 0
 fi
 
-printf '%s' "${fields[$selected]}" | clip_secret
+printf '%s' "${fields[$selected]}" | clip_secure
 history_push "$history_file" "$name${user:+	$user}" "$history_max"
