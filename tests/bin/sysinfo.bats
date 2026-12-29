@@ -36,6 +36,15 @@ Temperature
 acpitz: 45°C'
 }
 
+@test "sysinfo: finds the CPU of a Raspberry Pi" {
+  mkdir -p sys/class/hwmon/hwmon0
+  echo cpu_thermal > sys/class/hwmon/hwmon0/name
+  echo 48900 > sys/class/hwmon/hwmon0/temp1_input
+  bash sysinfo > out
+  run -0 jq -r .tooltip out
+  assert_output --partial 'cpu: 25% (49°C)'
+}
+
 @test "sysinfo: is valid without any sensor" {
   bash sysinfo > out
   run -0 jq -r .tooltip out
