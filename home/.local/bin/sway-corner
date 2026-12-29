@@ -1,26 +1,26 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Move floating window to corner
 # Usage: sway-corner [1-4]
 # 1=top-left, 2=bottom-left, 3=top-right, 4=bottom-right
-
-corner=$1
+set -euo pipefail
 
 read -r win_w win_h < <(swaymsg -t get_tree | jq -r '
   .. | select(.focused?) |
   "\(.rect.width) \(.rect.height)"
 ')
 
-read -r out_w out_h < <(swaymsg -t get_outputs | jq -r '
+# The position is relative to the workspace, which is the output less the bar
+read -r ws_w ws_h < <(swaymsg -t get_workspaces | jq -r '
   .[] | select(.focused) |
   "\(.rect.width) \(.rect.height)"
 ')
 
-case $corner in
+case ${1:-} in
     1) x=0; y=0 ;;
-    2) x=0; y=$((out_h - win_h)) ;;
-    3) x=$((out_w - win_w)); y=0 ;;
-    4) x=$((out_w - win_w)); y=$((out_h - win_h)) ;;
-    *) exit 1 ;;
+    2) x=0; y=$((ws_h - win_h)) ;;
+    3) x=$((ws_w - win_w)); y=0 ;;
+    4) x=$((ws_w - win_w)); y=$((ws_h - win_h)) ;;
+    *) echo "Usage: ${0##*/} [1-4]" >&2; exit 1 ;;
 esac
 
 swaymsg "move position $x $y"
