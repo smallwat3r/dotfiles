@@ -84,9 +84,6 @@
 [rerere]
 	enabled = true                      # Remember conflict resolutions
 
-[maintenance]
-	auto = true                         # Automatic gc, commit-graph, prefetch
-
 # URL shortcuts
 # Usage: git clone gh:user/repo
 
