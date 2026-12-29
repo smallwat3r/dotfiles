@@ -51,6 +51,10 @@ NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
 LOGIND_CONF := $(wildcard logind.d/*.conf)
 LOGIND_CONF_DIR := /etc/systemd/logind.conf.d
 
+# The user services make stow starts, emacs.service apart
+USER_UNITS := tailscale-systray.service ssh-agent.socket notes-sync.timer \
+    email-sync.timer airlock-dashboard.service
+
 # Termux 0.119 and later ignore a linked termux.properties, its settings are
 # copied
 TERMUX_PROPERTIES := $(wildcard termux/.termux/*.properties)
@@ -118,7 +122,7 @@ endif
 	-@sudo systemctl reload systemd-logind.service
 	@echo '$(INFO)** Enabling user services$(SGR0)'
 	@systemctl --user daemon-reload
-	@systemctl --user enable --now tailscale-systray.service ssh-agent.socket notes-sync.timer email-sync.timer airlock-dashboard.service
+	@systemctl --user enable --now $(USER_UNITS)
 	@systemctl --user enable emacs.service
 # An Emacs already serving (a GUI session or a daemon started by ec) owns the
 # server socket, a second daemon would exit and loop until start-limit-hit
@@ -128,6 +132,12 @@ endif
 	@echo '$(SUCCESS)*** Successfully linked all dotfiles$(SGR0)'
 
 unstow: _requirements ## Remove all symlinks
+ifeq ($(filter Darwin,$(UNAME))$(HOME_ONLY),)
+# Before their unit files go. Emacs is left running, it may hold unsaved work
+	@echo '$(INFO)** Disabling user services$(SGR0)'
+	-@systemctl --user disable --now $(USER_UNITS)
+	-@systemctl --user disable emacs.service
+endif
 	@stow $(STOW_OPTS) --target "$(HOME)" --delete $(PACKAGES)
 ifeq ($(UNAME),Darwin)
 	@echo '$(INFO)** Removing launch agents$(SGR0)'
@@ -141,6 +151,7 @@ else ifneq ($(TERMUX),)
 	@rm -f $(addprefix '$(HOME)'/.termux/,$(notdir $(TERMUX_PROPERTIES)))
 	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
+	-@systemctl --user daemon-reload
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
 	@sudo stow $(STOW_OPTS) --target '/' --delete root
 ifeq ($(SELINUX),yes)
