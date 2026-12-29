@@ -2,7 +2,7 @@
 # Shared by the tests. Each file loads it and calls common_setup from its setup.
 #
 # There is a file per script, in directories that follow those of the
-# repository. A test gets a home and a working directory of its own, and never
+# repository. A test gets a home and directories of its own to work in, and never
 # reaches the desktop, the network, a device or root: what would is a stub, and
 # fails the test when it is called without one.
 
@@ -19,7 +19,8 @@ OFF_LIMITS=(cliphist curl docker emacs emacsclient fzf gpg notify-send pass
 
 common_setup() {
   export HOME=$BATS_TEST_TMPDIR/home STUBS=$BATS_TEST_TMPDIR/stubs
-  mkdir -p "$HOME/.local" "$STUBS"
+  export TMPDIR=$BATS_TEST_TMPDIR/tmp
+  mkdir -p "$HOME/.local" "$STUBS" "$TMPDIR"
   ln -s "$ROOT/home/.local/lib" "$HOME/.local/lib"
   ln -s "$ROOT/home/.zsh" "$HOME/.zsh"
 

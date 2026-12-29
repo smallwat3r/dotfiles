@@ -12,6 +12,12 @@ setup() { zsh_setup; }
   assert_equal "$(calls ssh)" 'nas uptime'
 }
 
+@test "ssh: leaves no temporary file" {
+  stub ssh 'echo err >&2'
+  run -0 in_zsh 'ssh nas'
+  assert_equal "$(ls "$TMPDIR")" ''
+}
+
 @test "ssh: forgets the key of a host that changed only when told to" {
   stub ssh 'echo "Host key for [nas]:2222 has changed and you have requested strict checking." >&2; exit 255'
   stub ssh-keygen ':'
