@@ -1,8 +1,7 @@
 #!/usr/bin/env zsh
 
 zmodload zsh/datetime
-runs=${1:-10}
-total_ms=0
+local runs=${1:-10} total_ms=0 i start end delta_ms
 
 for i in {1..$runs}; do
   start=$EPOCHREALTIME
