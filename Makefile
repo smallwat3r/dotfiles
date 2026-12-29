@@ -47,6 +47,10 @@ AGENTS_DIR := $(HOME)/Library/LaunchAgents
 NM_HOOKS := $(wildcard dispatcher.d/*)
 NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
 
+# systemd-logind cannot read under /home, its settings are copied
+LOGIND_CONF := $(wildcard logind.d/*.conf)
+LOGIND_CONF_DIR := /etc/systemd/logind.conf.d
+
 # Termux 0.119 and later ignore a linked termux.properties, it is copied
 TERMUX_PROPERTIES := .termux/termux.properties
 
@@ -103,6 +107,14 @@ endif
 ifeq ($(SELINUX),yes)
 	@if [ -d '$(NM_HOOKS_DIR)' ]; then sudo restorecon -R '$(NM_HOOKS_DIR)'; fi
 endif
+	@echo '$(INFO)** Installing the logind settings$(SGR0)'
+	@sudo install -d -m 755 '$(LOGIND_CONF_DIR)'
+	@sudo install -o root -g root -m 644 $(LOGIND_CONF) '$(LOGIND_CONF_DIR)'
+ifeq ($(SELINUX),yes)
+	@sudo restorecon -R '$(LOGIND_CONF_DIR)'
+endif
+# Not restarted, that can end the graphical session
+	-@sudo systemctl reload systemd-logind.service
 	@echo '$(INFO)** Enabling user services$(SGR0)'
 	@systemctl --user daemon-reload
 	@systemctl --user enable --now tailscale-systray.service ssh-agent.socket notes-sync.timer email-sync.timer airlock-dashboard.service
@@ -136,6 +148,9 @@ ifeq ($(SELINUX),yes)
 endif
 	@echo '$(INFO)** Removing NetworkManager hooks$(SGR0)'
 	@sudo rm -f $(addprefix $(NM_HOOKS_DIR)/,$(notdir $(NM_HOOKS)))
+	@echo '$(INFO)** Removing the logind settings$(SGR0)'
+	@sudo rm -f $(addprefix $(LOGIND_CONF_DIR)/,$(notdir $(LOGIND_CONF)))
+	-@sudo systemctl reload systemd-logind.service
 endif
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully removed all symlinks$(SGR0)'

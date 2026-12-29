@@ -37,6 +37,7 @@ steps left to do by hand.
 | ~termux~       | Termux configs, linked into ~$HOME~ with a few of ~home~       |
 | ~root~         | System configs, linked into ~/~ on Linux                       |
 | ~dispatcher.d~ | NetworkManager hooks, copied to ~/etc~ on Linux                |
+| ~logind.d~     | systemd-logind settings, copied to ~/etc~ on Linux             |
 | ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=        |
 | ~theme~        | The palette and font every app's config is generated from      |
 | ~packages.*~   | Packages for Fedora (dnf), Debian (apt), Termux and flatpak    |
