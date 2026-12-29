@@ -227,16 +227,7 @@ install_flatpaks() {
 
 # Things Fedora packages that Debian does not, or names differently
 install_debian_extras() {
-  step 'Building sway-audio-idle-inhibit'
-  if ! command -v sway-audio-idle-inhibit >/dev/null; then
-    local src
-    src=$(mktemp -d)
-    git clone --depth 1 https://github.com/ErikReider/SwayAudioIdleInhibit.git "$src"
-    meson setup "$src/build" "$src" --prefix=/usr/local --buildtype=release
-    ninja -C "$src/build"
-    sudo ninja -C "$src/build" install
-    rm -rf "$src"
-  fi
+  install_audio_idle_inhibit
 
   step 'Installing rbw'
   command -v rbw >/dev/null || [ -x ~/.cargo/bin/rbw ] ||
@@ -252,6 +243,25 @@ install_debian_extras() {
   [ -e ~/.local/bin/fd ] || ln -s /usr/bin/fdfind ~/.local/bin/fd
 
   install_sway_session
+}
+
+# Installed as root, so built from a commit that is known (November 2025) rather
+# than from what is on its main branch that day
+AUDIO_IDLE_INHIBIT_COMMIT=1da8bdcf8b1d495b4e776492a30e9109bfb3735d
+
+install_audio_idle_inhibit() {
+  step 'Building sway-audio-idle-inhibit'
+  if command -v sway-audio-idle-inhibit >/dev/null; then return; fi
+  local src
+  src=$(mktemp -d)
+  git init -q "$src"
+  git -C "$src" fetch -q --depth 1 \
+    https://github.com/ErikReider/SwayAudioIdleInhibit.git "$AUDIO_IDLE_INHIBIT_COMMIT"
+  git -C "$src" checkout -q FETCH_HEAD
+  meson setup "$src/build" "$src" --prefix=/usr/local --buildtype=release
+  ninja -C "$src/build"
+  sudo ninja -C "$src/build" install
+  rm -rf "$src"
 }
 
 # Debian's foot (1.21 in trixie) rejects the [colors-dark] section the
@@ -290,8 +300,12 @@ install_foot() {
 
 # Debian's fzf (0.60) rejects the ctrl-left/ctrl-right/ctrl-bs key names
 # the launchers and FZF_DEFAULT_OPTS bind, so take the upstream release,
-# checksum-verified, into ~/.local/bin (ahead of /usr/bin on PATH).
+# checksum-verified, into ~/.local/bin (ahead of /usr/bin on PATH). The
+# checksums are kept here, as whoever can replace a release can replace the ones
+# published next to it.
 FZF_VERSION=0.75.0
+FZF_SHA256_AMD64=0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da1314141c
+FZF_SHA256_ARM64=bd0717badb6a5620387e014bb94209aac4d9eab6ab77b5348eabb0833aeb4d59
 
 install_fzf() {
   step 'Installing fzf'
@@ -299,18 +313,17 @@ install_fzf() {
      [ "$(~/.local/bin/fzf --version | cut -d' ' -f1)" = "$FZF_VERSION" ]; then
     return
   fi
-  local arch tmp file base
+  local arch sum tmp file
   case "$(uname -m)" in
-    aarch64) arch=arm64 ;;
-    x86_64) arch=amd64 ;;
+    aarch64) arch=arm64 sum=$FZF_SHA256_ARM64 ;;
+    x86_64) arch=amd64 sum=$FZF_SHA256_AMD64 ;;
     *) warn "no fzf build for $(uname -m), keeping the packaged one"; return ;;
   esac
   tmp=$(mktemp -d)
   file="fzf-$FZF_VERSION-linux_$arch.tar.gz"
-  base="https://github.com/junegunn/fzf/releases/download/v$FZF_VERSION"
-  curl -fsSL -o "$tmp/$file" "$base/$file"
-  curl -fsSL -o "$tmp/sums" "$base/fzf_${FZF_VERSION}_checksums.txt"
-  (cd "$tmp" && grep " $file\$" sums | sha256sum -c --quiet -)
+  curl -fsSL -o "$tmp/$file" \
+    "https://github.com/junegunn/fzf/releases/download/v$FZF_VERSION/$file"
+  echo "$sum  $tmp/$file" | sha256sum -c --quiet -
   tar -xzf "$tmp/$file" -C "$tmp" fzf
   install -D -m 755 "$tmp/fzf" ~/.local/bin/fzf
   rm -rf "$tmp"
