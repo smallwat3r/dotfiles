@@ -72,9 +72,11 @@ EOS
 }
 
 @test "sway-corner: stays within the workspace, below the bar" {
+  export TITLE_BAR=0
   stub swaymsg <<'EOS'
 case "$*" in
-  *get_tree) echo '{"focused": false, "nodes": [{"focused": true, "rect": {"width": 800, "height": 600}}]}' ;;
+  *get_tree) echo '{"focused": false, "nodes": [{"focused": true,
+    "rect": {"width": 800, "height": 600}, "deco_rect": {"height": '$TITLE_BAR'}}]}' ;;
   *get_workspaces) echo '[{"focused": false, "rect": {"width": 1, "height": 1}},
     {"focused": true, "rect": {"width": 1920, "height": 1060}}]' ;;
   *get_outputs) echo '[{"focused": true, "rect": {"width": 1920, "height": 1080}}]' ;;
@@ -85,4 +87,6 @@ EOS
   [ "$("$BIN/sway-corner" 2)" = 'move position 0 460' ]
   [ "$("$BIN/sway-corner" 3)" = 'move position 1120 0' ]
   [ "$("$BIN/sway-corner" 4)" = 'move position 1120 460' ]
+  TITLE_BAR=25
+  [ "$("$BIN/sway-corner" 4)" = 'move position 1120 435' ]
 }
