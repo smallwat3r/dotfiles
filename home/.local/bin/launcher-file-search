@@ -10,7 +10,7 @@ set -euo pipefail
 
 require fzf rg
 
-excludes=(--glob '!.git/*' --glob '!*.pyc' --glob '!.npm/*' --glob '!.cache/*'
+excludes=(--glob '!.git' --glob '!*.pyc' --glob '!.npm/*' --glob '!.cache/*'
           --glob '!.local/share/*' --glob '!snap/*' --glob '!Library/*')
 
 cd "$HOME" || exit 1

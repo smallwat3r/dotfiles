@@ -31,8 +31,8 @@ has nvim && alias vim='nvim' v='nvim'
 # Ripgrep
 alias rg='rg \
   --max-columns 120 \
-  --glob "!.git/*" \
-  --glob "!__pycache__/*" \
+  --glob "!.git" \
+  --glob "!__pycache__" \
   --smart-case \
   --colors "line:fg:cyan" \
   --colors "path:fg:cyan" \

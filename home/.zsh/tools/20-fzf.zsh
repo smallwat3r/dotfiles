@@ -47,6 +47,6 @@ export FZF_DEFAULT_OPTS="
   --color=bg:-1,fg:-1,bg+:$THEME_FOCUS,fg+:$THEME_WHITE,hl:$THEME_ACCENT,hl+:$THEME_ACCENT,pointer:-1,prompt:-1,info:-1,gutter:-1
   --bind=ctrl-left:backward-word,ctrl-right:forward-word,ctrl-bs:backward-kill-word,home:first,end:last"
 if has rg; then
-  export FZF_DEFAULT_COMMAND='rg --smart-case --files --hidden --glob "!.git/*"'
+  export FZF_DEFAULT_COMMAND='rg --smart-case --files --hidden --glob "!.git"'
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 fi
