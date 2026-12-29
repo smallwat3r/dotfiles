@@ -370,12 +370,24 @@ configure_macos() {
   macos/.local/bin/macos-setup
 }
 
+# A package that was not available leaves its service or group out, which must
+# not stop the rest
 enable_services() {
   step 'Enabling system services'
-  sudo systemctl enable --now "${SERVICES[@]}"
+  local service
+  for service in "${SERVICES[@]}"; do
+    sudo systemctl enable --now "$service" || warn "could not enable $service"
+  done
 
   step 'Adding user to groups'
-  sudo usermod -aG "$(IFS=,; echo "${GROUPS_[*]}")" "$USER"
+  local group
+  for group in "${GROUPS_[@]}"; do
+    if getent group "$group" >/dev/null; then
+      sudo usermod -aG "$group" "$USER"
+    else
+      warn "there is no group $group, skipping"
+    fi
+  done
 }
 
 stow_dotfiles() {
