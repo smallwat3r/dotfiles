@@ -15,10 +15,8 @@ usage() {
 
 print_result() {
   local fmt=$1 file=$2 old=$3 new=$4
-  local pct=0
-  [[ $old -gt 0 ]] && pct=$(awk "BEGIN { printf \"%.0f\", (1 - $new / $old) * 100 }")
-  printf "%s: %s (%s -> %s, %s%% reduction)\n" \
-    "$fmt" "$file" "$(format_size "$old")" "$(format_size "$new")" "$pct"
+  printf "%s: %s (%s -> %s, %s%% reduction)\n" "$fmt" "$file" \
+    "$(format_size "$old")" "$(format_size "$new")" "$(reduction "$old" "$new")"
 }
 
 require() {
@@ -28,13 +26,15 @@ require() {
   }
 }
 
+# Each of these returns an error when its file could not be read, set -e does not
+# apply to them as they are called with ||
 optimize_png() {
   local f=$1 original_size
   require pngquant
   require optipng
   original_size=$(filesize "$f")
   pngquant --quality=65-80 --skip-if-larger --force --ext .png "$f" 2>/dev/null || true
-  optipng -o2 -quiet "$f"
+  optipng -o2 -quiet "$f" || return
   print_result "PNG" "$f" "$original_size" "$(filesize "$f")"
 }
 
@@ -42,7 +42,7 @@ optimize_jpeg() {
   local f=$1 original_size
   require jpegoptim
   original_size=$(filesize "$f")
-  jpegoptim --strip-all --max=85 --quiet "$f"
+  jpegoptim --strip-all --max=85 --quiet "$f" || return
   print_result "JPEG" "$f" "$original_size" "$(filesize "$f")"
 }
 
@@ -51,18 +51,28 @@ optimize_webp() {
   require cwebp
   original_size=$(filesize "$f")
   tmp="${f}.tmp.webp"
-  cwebp -q 80 -quiet "$f" -o "$tmp"
-  mv "$tmp" "$f"
+  cwebp -q 80 -quiet "$f" -o "$tmp" || { rm -f "$tmp"; return 1; }
+  # Encoding again can make a small file bigger, keep the original then
+  if (( $(filesize "$tmp") < original_size )); then
+    mv "$tmp" "$f"
+  else
+    rm -f "$tmp"
+  fi
   print_result "WebP" "$f" "$original_size" "$(filesize "$f")"
 }
 
-for img in "$@"; do
-  [[ -f $img ]] || { echo "File not found: $img" >&2; continue; }
-
-  case "${img,,}" in
-    *.png)        optimize_png "$img" ;;
-    *.jpg|*.jpeg) optimize_jpeg "$img" ;;
-    *.webp)       optimize_webp "$img" ;;
-    *)            echo "Unsupported format: $img" >&2 ;;
+optimize() {
+  case "${1,,}" in
+    *.png)        optimize_png "$1" ;;
+    *.jpg|*.jpeg) optimize_jpeg "$1" ;;
+    *.webp)       optimize_webp "$1" ;;
+    *)            echo "Unsupported format: $1" >&2; status=1 ;;
   esac
+}
+
+status=0
+for img in "$@"; do
+  [[ -f $img ]] || { echo "File not found: $img" >&2; status=1; continue; }
+  optimize "$img" || { echo "Could not optimize: $img" >&2; status=1; }
 done
+exit "$status"
