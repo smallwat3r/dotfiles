@@ -52,19 +52,24 @@ check_yubikey() {
 }
 
 generate_u2f_keys() {
+    local choice key
     mkdir -p "${YUBICO_DIR}"
 
-    if [[ -f "${U2F_KEYS}" ]]; then
+    # The key is only written once registered, a failure leaves the file as it
+    # was. No newline after it, an added key goes on the line of the user.
+    if [[ -s "${U2F_KEYS}" ]]; then
         warn "Existing u2f_keys found at ${U2F_KEYS}"
         read -rp "Add another key (a) or overwrite (o)? [a/o]: " choice
         case "${choice}" in
             a|A)
                 info "Enter your FIDO2 PIN if asked, then touch your YubiKey when it blinks..."
-                pamu2fcfg -n >> "${U2F_KEYS}"
+                key=$(pamu2fcfg -n)
+                printf '%s' "${key}" >> "${U2F_KEYS}"
                 ;;
             o|O)
                 info "Enter your FIDO2 PIN if asked, then touch your YubiKey when it blinks..."
-                pamu2fcfg > "${U2F_KEYS}"
+                key=$(pamu2fcfg)
+                printf '%s' "${key}" > "${U2F_KEYS}"
                 ;;
             *)
                 error "Invalid choice. Aborting."
@@ -72,7 +77,8 @@ generate_u2f_keys() {
         esac
     else
         info "Generating u2f_keys. Enter your FIDO2 PIN if asked, then touch your YubiKey when it blinks..."
-        pamu2fcfg > "${U2F_KEYS}"
+        key=$(pamu2fcfg)
+        printf '%s' "${key}" > "${U2F_KEYS}"
     fi
 
     chmod 600 "${U2F_KEYS}"
