@@ -7,3 +7,6 @@ ConditionPathExists=|%h/.mbsyncrc
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/email-sync
+# None by default for oneshot, and the timer starts no run while one hangs, such
+# as on the prompt for a password. Long, for the first sync of a mailbox
+TimeoutStartSec=15min

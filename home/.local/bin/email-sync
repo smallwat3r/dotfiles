@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sync emails with mbsync and update the notmuch database, run by
 # email-sync.timer. systemd never starts a run while the previous one is
-# still active, so a running mbsync is never interrupted.
+# still active, so only its timeout interrupts a running mbsync.
 set -euo pipefail
 
 mbsync -a
