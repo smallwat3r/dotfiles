@@ -449,6 +449,20 @@ CLAUDE_AIRLOCK_DASHBOARD_CODE=1
 EOF
 }
 
+# Written here rather than stowed: claude-airlock mounts no file included by
+# a git config in a directory a session was given, such as this repository,
+# so the include in the stowed config is skipped there and commits would
+# get the personal identity.
+configure_git_work() {
+  [ -e ~/.gitconfig ] && return
+  step 'Including the work git config'
+  cat > ~/.gitconfig <<'EOF'
+# Not a link into the dotfiles, claude-airlock would not follow the include
+[includeIf "gitdir:~/work/"]
+	path = ~/work/.gitconfig
+EOF
+}
+
 install_firefox_wm() {
   step 'Installing firefox-wm'
   clone firefox-wm ~/code/firefox-wm
@@ -516,6 +530,7 @@ fi
 install_emacs
 install_claude_airlock
 configure_claude_airlock
+configure_git_work
 install_firefox_wm
 install_qmk
 
