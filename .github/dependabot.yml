@@ -1,0 +1,9 @@
+# The actions are pinned to a commit, which nothing else would move
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
