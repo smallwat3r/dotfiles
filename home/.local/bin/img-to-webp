@@ -5,7 +5,7 @@ set -euo pipefail
 
 usage() {
   echo "Usage: ${0##*/} <image> [image...]" >&2
-  echo "Converts PNG, JPEG, GIF, TIFF to WebP format" >&2
+  echo "Converts PNG, JPEG, GIF (animated too), TIFF to WebP format" >&2
   exit 1
 }
 
@@ -19,29 +19,41 @@ command -v cwebp >/dev/null 2>&1 || {
 
 . "${HOME}/.local/lib/img.sh"
 
+# cwebp does not read GIF. -mixed picks lossy or lossless for each frame.
+to_webp() {
+  case "${1,,}" in
+    *.gif) gif2webp -mixed -q 85 -quiet "$1" -o "$2" ;;
+    *)     cwebp -q 85 -quiet "$1" -o "$2" ;;
+  esac
+}
+
+status=0
 for img in "$@"; do
-  [[ -f $img ]] || { echo "File not found: $img" >&2; continue; }
+  [[ -f $img ]] || { echo "File not found: $img" >&2; status=1; continue; }
 
   case "${img,,}" in
     *.png|*.jpg|*.jpeg|*.gif|*.tiff)
       out="${img%.*}.webp"
+      if ! to_webp "$img" "$out"; then
+        echo "Could not convert: $img" >&2
+        status=1
+        continue
+      fi
+
       original_size=$(filesize "$img")
-
-      cwebp -q 85 -quiet "$img" -o "$out"
-
       new_size=$(filesize "$out")
-      pct=0
-      [[ $original_size -gt 0 ]] && \
-        pct=$(awk "BEGIN { printf \"%.0f\", (1 - $new_size / $original_size) * 100 }")
       printf "Converted: %s -> %s (%s -> %s, %s%% reduction)\n" \
         "$img" "$out" \
-        "$(format_size "$original_size")" "$(format_size "$new_size")" "$pct"
+        "$(format_size "$original_size")" "$(format_size "$new_size")" \
+        "$(reduction "$original_size" "$new_size")"
       ;;
     *.webp)
       echo "Already WebP: $img" >&2
       ;;
     *)
       echo "Unsupported format: $img" >&2
+      status=1
       ;;
   esac
 done
+exit "$status"
