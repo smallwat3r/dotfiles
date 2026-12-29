@@ -562,8 +562,10 @@ else
   enable_repos
   install_packages
   install_fonts
-  enable_services
+  # Before the services, for them to start with the system files it installs,
+  # such as the drop-in of tailscaled
   stow_dotfiles
+  enable_services
 fi
 install_emacs
 install_claude_airlock
