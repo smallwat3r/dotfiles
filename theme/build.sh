@@ -39,7 +39,8 @@ fonts() { vars | grep '^font'; }
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'
   echo "set -g pane-border-style 'fg=#$shadow'"
   echo "set -g pane-active-border-style 'fg=#$face'"
-  echo "set -g status-style 'bg=#$focus,fg=#$term_fg'"
+  echo '# Another colour over ssh and mosh, to tell a remote bar from a local one'
+  echo "set -g status-style 'bg=#{?SSH_CONNECTION,#$burgundy,#$focus},fg=#{?SSH_CONNECTION,#$white,#$term_fg}'"
 } > home/.config/tmux/theme.conf
 
 # Zsh: THEME_* env vars for fzf and anything else shell-side
