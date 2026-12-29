@@ -34,7 +34,19 @@ ssh() {
 if has mosh; then
   msh() {
     [[ -n $1 ]] || { echo 'Usage: msh [user@]host [session]' >&2; return 1; }
-    mosh "$1" -- tmux new-session -A -D -s "${2:-main}"
+    # The terminal of mosh has no size in pixels. tmux asks for it, and holds
+    # Escape for 500ms until the answer, which mosh never gives. With any size
+    # set beforehand it does not ask, and mosh keeps it when the window resizes.
+    # TIOCGWINSZ and TIOCSWINSZ of Linux, elsewhere or without perl Escape is
+    # just slow
+    local set_pixels='
+      $size = pack("S4", (0) x 4);
+      ioctl(STDIN, 0x5413, $size) or exit;
+      ioctl(STDIN, 0x5414, pack("S4", (unpack("S4", $size))[0, 1], (10000) x 2));
+    '
+    mosh "$1" -- sh -c \
+      'perl -e "$1" 2>/dev/null; exec tmux new-session -A -D -s "$2"' \
+      sh "$set_pixels" "${2:-main}"
   }
   compdef _ssh_hosts msh
 fi
