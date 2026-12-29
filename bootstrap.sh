@@ -4,8 +4,8 @@
 # these dotfiles
 #
 # Enables the third-party repositories, installs everything listed in
-# packages.dnf.txt (Fedora) or packages.apt.txt (Debian / Raspberry Pi OS)
-# and packages.flatpak.txt, or in the Brewfile on macOS (installing
+# packages/dnf.txt (Fedora) or packages/apt.txt (Debian / Raspberry Pi OS)
+# and packages/flatpak.txt, or in packages/Brewfile on macOS (installing
 # Homebrew first), installs the Ocrab Nerd Font
 # (github.com/smallwat3r/ocrab-font), enables the system services those
 # packages need, or applies the macOS settings (macos-setup), stows the
@@ -17,7 +17,7 @@
 # On macOS it starts under the system bash 3.2, keep the shared steps
 # working there.
 #
-# Termux on Android only gets packages.termux.txt, zsh as its shell and the few
+# Termux on Android only gets packages/termux.txt, zsh as its shell and the few
 # dotfiles that apply there.
 #
 # Usage: ./bootstrap.sh
@@ -172,19 +172,20 @@ install_packages() {
   if [ "$DISTRO" = macos ]; then
     step 'Installing Homebrew packages'
     # One cask failing (a download, a licence) leaves the rest installed
-    brew bundle --file=Brewfile || warn 'some Homebrew packages failed, re-run brew bundle'
+    brew bundle --file=packages/Brewfile ||
+      warn 'some Homebrew packages failed, re-run brew bundle --file=packages/Brewfile'
     return
   fi
   if [ "$DISTRO" = termux ]; then
     step 'Installing Termux packages'
-    manifest packages.termux.txt | xargs pkg install -y
+    manifest packages/termux.txt | xargs pkg install -y
     return
   fi
   if [ "$DISTRO" = debian ]; then
     step 'Installing apt packages'
     # Take the default answer to debconf prompts (e.g. iperf3 asking to
     # run as a daemon) instead of stopping on a dialog
-    manifest packages.apt.txt |
+    manifest packages/apt.txt |
       xargs sudo DEBIAN_FRONTEND=noninteractive apt-get install -y
     install_debian_extras
     install_flatpaks
@@ -192,7 +193,7 @@ install_packages() {
   fi
 
   step 'Installing dnf packages'
-  manifest packages.dnf.txt | xargs sudo dnf install -y
+  manifest packages/dnf.txt | xargs sudo dnf install -y
 
   install_flatpaks
 }
@@ -211,7 +212,7 @@ install_flatpaks() {
     else
       warn "$app is not available for $(flatpak --default-arch), skipping"
     fi
-  done < <(manifest packages.flatpak.txt)
+  done < <(manifest packages/flatpak.txt)
   [ "${#apps[@]}" -eq 0 ] || flatpak install -y flathub "${apps[@]}"
 }
 
@@ -481,13 +482,13 @@ install_firefox_wm() {
 install_qmk() {
   step 'Installing QMK'
   if [ "$DISTRO" = macos ]; then
-    # The qmk formula (Brewfile) brings the toolchains, macOS needs no
+    # The qmk formula (packages/Brewfile) brings the toolchains, macOS needs no
     # udev rules
     [ -d ~/qmk_firmware ] || qmk setup -y
     return
   fi
   # The toolchains (arm-none-eabi-*, avr-*, dfu-*) come from
-  # packages.dnf.txt, the CLI itself is only on PyPI. It installs under
+  # packages/dnf.txt, the CLI itself is only on PyPI. It installs under
   # ~/.local/lib/python3.X, so re-run this after a Fedora upgrade bumps
   # the system Python or `qmk` dies with "No module named 'qmk_cli'".
   if [ "$DISTRO" = debian ]; then
@@ -561,7 +562,7 @@ Debian / Raspberry Pi OS:
   - pick "Sway (dotfiles)" at the login screen, or make it the default by
     setting user-session and autologin-session to sway-session in
     /etc/lightdm/lightdm.conf
-  - the Fedora-only packages listed at the top of packages.apt.txt and
+  - the Fedora-only packages listed at the top of packages/apt.txt and
     the flatpaks Flathub does not build for this architecture are not
     installed
 

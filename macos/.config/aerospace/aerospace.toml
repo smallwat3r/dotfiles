@@ -10,7 +10,7 @@
 # What AeroSpace has no command for (marks, urgency, scratchpad, floating
 # geometry, session actions) goes through aerospace-ctl in ~/.local/bin.
 #
-# Dependencies (Brewfile):
+# Dependencies (packages/Brewfile):
 #   - kitty: terminal, and the launcher popups (kitten panel)
 #   - sketchybar: status bar, ~/.config/sketchybar
 #   - borders: focused window border, ~/.config/borders/bordersrc

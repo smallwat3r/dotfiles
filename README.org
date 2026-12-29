@@ -40,8 +40,7 @@ steps left to do by hand.
 | ~logind.d~     | systemd-logind settings, copied to ~/etc~ on Linux             |
 | ~launchd~      | macOS launch agents, copied to =~/Library/LaunchAgents=        |
 | ~theme~        | The palette and font every app's config is generated from      |
-| ~packages.*~   | Packages for Fedora (dnf), Debian (apt), Termux and flatpak    |
-| ~Brewfile~     | Packages for macOS                                             |
+| ~packages~     | Packages for Fedora, Debian, Termux, flatpak and macOS (brew)  |
 
 On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 "Sway (dotfiles)" session to pick at the login screen.

@@ -1,4 +1,4 @@
-# Debian / Raspberry Pi OS (trixie, arm64) counterpart of packages.dnf.txt.
+# Debian / Raspberry Pi OS (trixie, arm64) counterpart of packages/dnf.txt.
 # Fedora-only or x86-only entries (VirtualBox, steam, displaylink, keybase,
 # ivpn, discord, balena-etcher, radeontop, google-cloud-cli, terraform, typst,
 # uv, qgis, kicad, prusa-slicer, qflipper, satty) are left out. rbw, foot and
@@ -31,7 +31,7 @@ fcitx5-frontend-gtk3                     GTK3 input method module for fcitx5
 fcitx5-frontend-gtk4                     GTK4 input method module for fcitx5
 fd-find                                  Simple, fast alternative to find (installed as fdfind)
 firefox                                  Mozilla Firefox Web browser
-flatpak                                  Application deployment framework (installs packages.flatpak.txt)
+flatpak                                  Application deployment framework (installs packages/flatpak.txt)
 fontforge                                Outline and bitmap font editor
 fonts-noto-color-emoji                   Colour emoji font (Twemoji is not packaged)
 fuzzel                                   App launcher and fuzzy finder for Wayland

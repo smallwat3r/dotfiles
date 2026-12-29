@@ -1,5 +1,6 @@
 # Homebrew packages for macOS, installed by bootstrap.sh with
-# brew bundle --file=Brewfile. The Linux lists are packages.*.txt.
+# brew bundle --file=packages/Brewfile. The Linux lists are the .txt files
+# next to it.
 
 tap "nikitabobko/tap"
 tap "FelixKratz/formulae"
