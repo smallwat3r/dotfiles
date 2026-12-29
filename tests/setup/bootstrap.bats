@@ -10,7 +10,8 @@ setup() {
   {
     echo 'set -euo pipefail'
     with_path "$ROOT/bootstrap.sh" \
-      /usr/share/keyrings "$PWD/etc" /etc/apt/sources.list.d "$PWD/etc" |
+      /usr/share/keyrings "$PWD/etc" /etc/apt/sources.list.d "$PWD/etc" \
+      /usr/bin/zsh "$PWD/bin/zsh" |
       awk '
         /^[a-z_]+\(\) \{.*\}$/ || /^[A-Z][A-Z0-9_]*=[^(]*$/ { print; next }
         /^[a-z_]+\(\) \{$/ { inside = 1 }
@@ -60,6 +61,22 @@ EOS
   assert_output --partial 'there is no group vboxusers'
   assert_equal "$(calls systemctl | tail -n 1)" 'enable --now docker'
   assert_equal "$(calls usermod)" '-aG docker me'
+}
+
+@test "set_login_shell: sets zsh, unless it is the shell already" {
+  stub usermod ':'
+  stub getent 'echo "me:x:1000:1000::/home/me:$(cat shell)"'
+  echo /bin/bash > shell
+  run -0 bootstrap set_login_shell
+  assert_output --partial 'keeping the login shell'
+  assert_equal "$(calls usermod)" ''
+
+  mkdir bin && touch bin/zsh && chmod +x bin/zsh
+  bootstrap set_login_shell
+  assert_equal "$(calls usermod)" "--shell $PWD/bin/zsh me"
+  echo /bin/zsh > shell
+  bootstrap set_login_shell
+  assert_equal "$(calls usermod | wc -l)" 1
 }
 
 @test "install_flatpaks: skips what is not built for the machine" {

@@ -8,11 +8,12 @@
 # and packages/flatpak.txt, or in packages/Brewfile on macOS (installing
 # Homebrew first), installs the Ocrab Nerd Font
 # (github.com/smallwat3r/ocrab-font), enables the system services those
-# packages need, or applies the macOS settings (macos-setup), stows the
-# dotfiles, then sets up the Emacs config (github.com/smallwat3r/emacs),
-# claude-airlock (github.com/smallwat3r/claude-airlock), firefox-wm
-# (github.com/smallwat3r/firefox-wm) and the QMK CLI. Safe to re-run,
-# every step is idempotent.
+# packages need and makes zsh the login shell, or applies the macOS settings
+# (macos-setup), stows the dotfiles, then sets up the Emacs config
+# (github.com/smallwat3r/emacs), claude-airlock
+# (github.com/smallwat3r/claude-airlock), firefox-wm
+# (github.com/smallwat3r/firefox-wm) and the QMK CLI. Safe to re-run, every
+# step is idempotent.
 #
 # On macOS it starts under the system bash 3.2, keep the shared steps
 # working there.
@@ -403,6 +404,19 @@ enable_services() {
   done
 }
 
+# The terminals start tmux, which takes the login shell, bash on a fresh install.
+# Not with chsh, which asks for the password again. By its path in /etc/shells
+set_login_shell() {
+  local zsh=/usr/bin/zsh
+  [[ $(getent passwd "$USER" | cut -d: -f7) != */zsh ]] || return 0
+  step 'Setting zsh as the login shell'
+  if [ -x "$zsh" ]; then
+    sudo usermod --shell "$zsh" "$USER"
+  else
+    warn "there is no $zsh, keeping the login shell"
+  fi
+}
+
 stow_dotfiles() {
   step 'Stowing dotfiles'
   make stow
@@ -566,6 +580,7 @@ else
   # such as the drop-in of tailscaled
   stow_dotfiles
   enable_services
+  set_login_shell
 fi
 install_emacs
 install_claude_airlock
@@ -606,7 +621,7 @@ EOF
 fi
 cat <<'EOF'
 Remaining manual steps:
-  - log out and back in for the new group memberships to apply (Linux)
+  - log out and back in for the new groups and the login shell to apply (Linux)
   - yubikey-pam-setup      register the YubiKey for sudo and login (Linux)
   - tailscale up           join the tailnet
   - make bootstrap         again once on the tailnet, writes the claude-airlock config,
