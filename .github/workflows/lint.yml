@@ -18,3 +18,5 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
       - run: make lint
+      # Fails when a palette or template edit was not followed by make theme
+      - run: make theme && git add --intent-to-add . && git diff --exit-code
