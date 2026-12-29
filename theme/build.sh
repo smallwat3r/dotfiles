@@ -34,6 +34,19 @@ fonts() { vars | grep '^font'; }
   done
 } > home/.config/foot/theme.ini
 
+# Termux: copied to ~/.termux by make stow, its font is made by theme/termux-font
+{
+  echo '# Generated from theme/palette by theme/build.sh - do not edit.'
+  echo "foreground=#$term_fg"
+  echo "background=#$term_bg"
+  echo "cursor=#$term_fg"
+  vars | while IFS='=' read -r k v; do
+    case $k in
+      ansi*) echo "color${k#ansi}=#$v" ;;
+    esac
+  done
+} > termux/.termux/colors.properties
+
 # Tmux: sourced from tmux.conf
 {
   echo '# Generated from theme/palette by theme/build.sh - do not edit.'

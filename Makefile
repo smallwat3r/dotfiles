@@ -51,8 +51,9 @@ NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
 LOGIND_CONF := $(wildcard logind.d/*.conf)
 LOGIND_CONF_DIR := /etc/systemd/logind.conf.d
 
-# Termux 0.119 and later ignore a linked termux.properties, it is copied
-TERMUX_PROPERTIES := .termux/termux.properties
+# Termux 0.119 and later ignore a linked termux.properties, its settings are
+# copied
+TERMUX_PROPERTIES := $(wildcard termux/.termux/*.properties)
 
 ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
@@ -90,7 +91,7 @@ ifeq ($(UNAME),Darwin)
 else ifneq ($(TERMUX),)
 	@echo '$(INFO)** Installing the Termux app settings$(SGR0)'
 # Leaves an unchanged file alone, so the backup stays the one it replaced
-	@install -C -b -m 600 'termux/$(TERMUX_PROPERTIES)' '$(HOME)/$(TERMUX_PROPERTIES)'
+	@install -C -b -m 600 $(TERMUX_PROPERTIES) '$(HOME)/.termux'
 	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Stowing system files to /$(SGR0)'
@@ -137,7 +138,7 @@ ifeq ($(UNAME),Darwin)
 	done
 else ifneq ($(TERMUX),)
 	@echo '$(INFO)** Removing the Termux app settings$(SGR0)'
-	@rm -f '$(HOME)/$(TERMUX_PROPERTIES)'
+	@rm -f $(addprefix '$(HOME)'/.termux/,$(notdir $(TERMUX_PROPERTIES)))
 	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
 	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
