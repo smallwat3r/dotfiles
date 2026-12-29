@@ -104,7 +104,15 @@ enable_repos_debian() {
   step 'Enabling repositories'
   local keyring=/usr/share/keyrings/tailscale-archive-keyring.gpg
   local base="https://pkgs.tailscale.com/stable/debian/$VERSION_CODENAME"
-  [ -f "$keyring" ] || curl -fsSL "$base.noarmor.gpg" | sudo tee "$keyring" >/dev/null
+  if [ ! -s "$keyring" ]; then
+    # Not piped to tee, a failed download would leave an empty keyring there
+    # and the next run would keep it
+    local tmp
+    tmp=$(mktemp)
+    curl -fsSL -o "$tmp" "$base.noarmor.gpg"
+    sudo install -m 644 "$tmp" "$keyring"
+    rm -f "$tmp"
+  fi
   curl -fsSL "$base.tailscale-keyring.list" |
     sudo tee /etc/apt/sources.list.d/tailscale.list >/dev/null
   sudo apt-get update
