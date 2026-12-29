@@ -99,6 +99,7 @@ pango-devel                              Development files for pango
 pass                                     Stores, retrieves, generates, and synchronizes passwords securely
 pasystray                                PulseAudio/PipeWire system tray applet
 pavucontrol                              Volume control for PulseAudio
+pinentry-emacs                           Passphrase prompts in the minibuffer of Emacs (pinentry-wrapper)
 pngquant                                 PNG quantization tool for reducing image file size
 potrace                                  Transform bitmaps into vector graphics
 protobuf-compiler                        Protocol Buffers compiler
