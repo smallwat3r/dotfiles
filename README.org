@@ -142,7 +142,7 @@ stock Vim as the editor. Every Termux session starts in tmux, and takes back a
 detached tmux session before opening a new one.
 
 ~msh host~ opens the tmux of another machine. While a pane shows it, ~C-a~ goes to
-that tmux and ~M-a~ is the prefix of the local one.
+that tmux, ~M-a~ is the prefix of the local one, and the local status bar is hidden.
 
 The app's own settings, ~termux.properties~ and the ~colors.properties~ that ~make
 theme~ generates, are copied rather than linked. Run ~make stow~ again after
