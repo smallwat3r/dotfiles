@@ -57,29 +57,32 @@ profile home-desk {
     output "LG Electronics LG Ultra HD 0x00088A81" mode 3840x2160@60Hz position 0,0 transform 180 scale 1.8
 }
 
-profile hp-monitor {
-    output HDMI-A-1 position 0,0 scale 1.25
-    output eDP-1 position 505,1152 scale 2.5
-}
+# A monitor or a TV next to the laptop, by its make, as swaymsg -t get_outputs
+# prints it. hp-monitor goes last, it takes any other one on HDMI.
 
 profile lg-tv {
-    output HDMI-A-1 mode 1920x1080 position 0,0 scale 1
+    output "LG Electronics LG TV*" mode 1920x1080 position 0,0 scale 1
     output eDP-1 position 774,1080 scale 2.5
 }
 
 profile dell-monitor {
-    output HDMI-A-1 mode 1920x1080 position 0,0 scale 1
+    output "Dell Inc. *" mode 1920x1080 position 0,0 scale 1
     output eDP-1 position 429,1080 scale 2.5
 }
 
 profile viewsonic {
-    output HDMI-A-1 mode 1920x1080 position 1024,0 scale 1.25
+    output "ViewSonic Corporation *" mode 1920x1080 position 1024,0 scale 1.25
     output eDP-1 position 0,224 scale 2.5
 }
 
 profile samsung-tv {
-    output HDMI-A-1 position 0,0 scale 1.333
+    output "Samsung Electric Company *" position 0,0 scale 1.333
     output eDP-1 position 0,0 scale 1.333
+}
+
+profile hp-monitor {
+    output HDMI-A-1 position 0,0 scale 1.25
+    output eDP-1 position 505,1152 scale 2.5
 }
 
 # Lid closed profiles (no eDP-1)
@@ -89,22 +92,22 @@ profile home-desk-lid-closed {
     output "LG Electronics LG Ultra HD 0x00088A81" mode 3840x2160@60Hz position 0,0 transform 180 scale 1.8
 }
 
-profile hp-monitor-lid-closed {
-    output HDMI-A-1 position 0,0 scale 1.25
-}
-
 profile lg-tv-lid-closed {
-    output HDMI-A-1 mode 1920x1080 position 0,0 scale 1
+    output "LG Electronics LG TV*" mode 1920x1080 position 0,0 scale 1
 }
 
 profile dell-monitor-lid-closed {
-    output HDMI-A-1 mode 1920x1080 position 0,0 scale 1
+    output "Dell Inc. *" mode 1920x1080 position 0,0 scale 1
 }
 
 profile viewsonic-lid-closed {
-    output HDMI-A-1 mode 1920x1080 position 0,0 scale 1.25
+    output "ViewSonic Corporation *" mode 1920x1080 position 0,0 scale 1.25
 }
 
 profile samsung-tv-lid-closed {
-    output HDMI-A-1 position 0,0 scale 1.333
+    output "Samsung Electric Company *" position 0,0 scale 1.333
+}
+
+profile hp-monitor-lid-closed {
+    output HDMI-A-1 position 0,0 scale 1.25
 }
