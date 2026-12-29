@@ -19,7 +19,7 @@ STOW_OPTS = --verbose=1 --no-folding $(STOW_IGNORE)
 # stow neither prunes stale links nor splits up folded directories
 
 # home is stowed everywhere, macos on top of it on a Mac, termux in Termux on
-# Android, root (system files under /) on Linux only
+# Android
 UNAME := $(shell uname -s)
 TERMUX := $(filter Android,$(shell uname -o 2>/dev/null))
 ifeq ($(UNAME),Darwin)
@@ -43,13 +43,11 @@ HOME_ONLY := $(TERMUX)$(findstring PRoot,$(shell uname -r))
 LAUNCH_AGENTS := $(wildcard launchd/*.plist)
 AGENTS_DIR := $(HOME)/Library/LaunchAgents
 
-# NetworkManager only runs dispatcher hooks owned by root, they are copied
-NM_HOOKS := $(wildcard dispatcher.d/*)
-NM_HOOKS_DIR := /etc/NetworkManager/dispatcher.d
-
-# systemd-logind cannot read under /home, its settings are copied
-LOGIND_CONF := $(wildcard logind.d/*.conf)
-LOGIND_CONF_DIR := /etc/systemd/logind.conf.d
+# System files under /, on Linux only. Copied and owned by root, as some run
+# commands as root and a link would let whoever can write here change them.
+# NetworkManager also skips hooks root does not own, and systemd-logind cannot
+# read under /home
+SYSTEM_FILES := $(patsubst root/%,/%,$(shell find root -type f))
 
 # The user services make stow starts, emacs.service apart
 USER_UNITS := tailscale-systray.service ssh-agent.socket notes-sync.timer \
@@ -71,7 +69,7 @@ help: ## Show this help menu and exit
 	@grep --no-filename -E '^[a-zA-Z_%-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "%-15s %s\n", $$1, $$2}'
 
-# SELinux relabelling only applies on Fedora, Debian has no semanage/restorecon
+# SELinux relabelling only applies on Fedora, Debian has no restorecon
 SELINUX := $(shell command -v selinuxenabled >/dev/null && selinuxenabled && echo yes)
 
 bootstrap: ## Provision a fresh Fedora, Debian, macOS or Termux install (packages, services, stow)
@@ -98,25 +96,13 @@ else ifneq ($(TERMUX),)
 	@install -C -b -m 600 $(TERMUX_PROPERTIES) '$(HOME)/.termux'
 	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
-	@echo '$(INFO)** Stowing system files to /$(SGR0)'
-	@sudo stow $(STOW_OPTS) --target '/' --restow root
+	@echo '$(INFO)** Installing the system files$(SGR0)'
+	@for f in $(SYSTEM_FILES); do \
+		mode=644; if [ -x "root$$f" ]; then mode=755; fi; \
+		sudo install -D -o root -g root -m $$mode "root$$f" "$$f" || exit 1; \
+	done
 ifeq ($(SELINUX),yes)
-	@echo '$(INFO)** Labelling root/etc as /etc for SELinux$(SGR0)'
-	-@sudo semanage fcontext -a -e /etc '$(CURDIR)/root/etc' 2>/dev/null
-	@sudo restorecon -R '$(CURDIR)/root/etc'
-endif
-	@if [ -d '$(NM_HOOKS_DIR)' ]; then \
-		echo '$(INFO)** Installing NetworkManager hooks$(SGR0)'; \
-		sudo install -o root -g root -m 755 $(NM_HOOKS) '$(NM_HOOKS_DIR)'; \
-	fi
-ifeq ($(SELINUX),yes)
-	@if [ -d '$(NM_HOOKS_DIR)' ]; then sudo restorecon -R '$(NM_HOOKS_DIR)'; fi
-endif
-	@echo '$(INFO)** Installing the logind settings$(SGR0)'
-	@sudo install -d -m 755 '$(LOGIND_CONF_DIR)'
-	@sudo install -o root -g root -m 644 $(LOGIND_CONF) '$(LOGIND_CONF_DIR)'
-ifeq ($(SELINUX),yes)
-	@sudo restorecon -R '$(LOGIND_CONF_DIR)'
+	@sudo restorecon $(SYSTEM_FILES)
 endif
 # Not restarted, that can end the graphical session
 	-@sudo systemctl reload systemd-logind.service
@@ -152,26 +138,20 @@ else ifneq ($(TERMUX),)
 	-@termux-reload-settings
 else ifeq ($(HOME_ONLY),)
 	-@systemctl --user daemon-reload
-	@echo '$(INFO)** Unstowing system files from /$(SGR0)'
-	@sudo stow $(STOW_OPTS) --target '/' --delete root
-ifeq ($(SELINUX),yes)
-	-@sudo semanage fcontext -d -e /etc '$(CURDIR)/root/etc' 2>/dev/null
-	@sudo restorecon -R '$(CURDIR)/root/etc'
-endif
-	@echo '$(INFO)** Removing NetworkManager hooks$(SGR0)'
-	@sudo rm -f $(addprefix $(NM_HOOKS_DIR)/,$(notdir $(NM_HOOKS)))
-	@echo '$(INFO)** Removing the logind settings$(SGR0)'
-	@sudo rm -f $(addprefix $(LOGIND_CONF_DIR)/,$(notdir $(LOGIND_CONF)))
+	@echo '$(INFO)** Removing the system files$(SGR0)'
+	@sudo rm -f $(SYSTEM_FILES)
 	-@sudo systemctl reload systemd-logind.service
 endif
 	@echo ''
 	@echo '$(SUCCESS)*** Successfully removed all symlinks$(SGR0)'
 
-dry-run: _requirements ## Show what would be linked (no changes made)
+dry-run: _requirements ## Show what would be linked or copied (no changes made)
 	@echo '$(INFO)** Dry run - no changes will be made$(SGR0)'
 	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target "$(HOME)" $(PACKAGES) 2>&1 || true
 ifeq ($(filter Darwin,$(UNAME))$(HOME_ONLY),)
-	@stow -n -v2 --restow --no-folding $(STOW_IGNORE) --target '/' root 2>&1 || true
+	@for f in $(SYSTEM_FILES); do \
+		if [ -L "$$f" ] || ! cmp -s "root$$f" "$$f"; then echo "COPY: $$f"; fi; \
+	done
 endif
 
 theme: ## Regenerate app colour and font configs from theme/palette and reload sway or the macOS bar
@@ -179,7 +159,7 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 	@echo '$(SUCCESS)*** Theme files regenerated$(SGR0)'
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
-	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos dispatcher.d theme | xargs shellcheck
+	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos theme | xargs shellcheck
 	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
