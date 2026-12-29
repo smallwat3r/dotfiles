@@ -45,6 +45,7 @@ brew "notmuch"
 # Development
 brew "go"
 brew "uv"
+brew "bats-core"
 brew "shellcheck"
 brew "shfmt"
 brew "typst"

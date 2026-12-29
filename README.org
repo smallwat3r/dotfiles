@@ -30,6 +30,7 @@ On Debian, ~make bootstrap~ also builds what is not packaged there, and adds a
 | ~make dry-run~   | Preview the links without changing anything              |
 | ~make theme~     | Regenerate the colour and font configs                   |
 | ~make lint~      | Check the shell scripts                                  |
+| ~make test~      | Test the scripts, needs bats                             |
 
 ** Companion repositories
 :PROPERTIES:

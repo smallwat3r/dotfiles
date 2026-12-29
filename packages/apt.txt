@@ -9,6 +9,7 @@ aspell-en                                English dictionaries for Aspell
 avahi-utils                              Command line tools for mDNS browsing and resolving
 avrdude                                  Software for programming Atmel AVR Microcontroller
 avr-libc                                 C library for use with GCC on Atmel AVR microcontrollers
+bats                                     Test runner for shell scripts (make test)
 bind9-dnsutils                           Utilities for querying DNS name servers (dig, used by dns-inspect)
 blueman                                  GTK+ Bluetooth Manager
 brightnessctl                            Read and control device brightness

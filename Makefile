@@ -61,7 +61,7 @@ ZSH_FILES := home/.zshenv home/.zprofile home/.zshrc \
     $(wildcard home/.zsh/core/*.zsh home/.zsh/tools/*.zsh home/.zsh/functions/* \
     macos/.zsh/tools/*.zsh termux/.zsh/core/*.zsh)
 
-.PHONY: help bootstrap stow unstow dry-run theme lint _dirs _requirements
+.PHONY: help bootstrap stow unstow dry-run theme lint test _dirs _requirements
 
 help: ## Show this help menu and exit
 	@echo "Usage: make [TARGET ...]"
@@ -163,9 +163,12 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
 	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos theme | xargs shellcheck
-	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh
+	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh tests/*.bats tests/*.bash
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
+
+test: ## Test the scripts (bats, git, jq, zsh and the WebP tools)
+	@bats tests
 
 _dirs:
 	@install -d -m 700 ~/.ssh

@@ -13,6 +13,7 @@ avr-gcc-c++                              Cross Compiling GNU GCC targeted at avr
 avr-libc                                 C library for use with GCC on Atmel AVR microcontrollers
 avrdude                                  Software for programming Atmel AVR Microcontroller
 balena-etcher                            OS image flasher for SD cards and USB drives
+bats                                     Test runner for shell scripts (make test)
 bdftopcf                                 Font compiler for the X server and font server
 bind-utils                               Utilities for querying DNS name servers (dig, used by dns-inspect)
 blueman                                  GTK+ Bluetooth Manager
