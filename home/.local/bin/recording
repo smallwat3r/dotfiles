@@ -13,9 +13,8 @@ case "${1:-}" in
   full) output=$(swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .name') ;;
   region) geometry=$(slurp) ;;
   window)
-    geometry=$(swaymsg -t get_tree \
-      | jq -r '.. | select(.pid? and .visible?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"' \
-      | slurp)
+    . "${HOME}/.local/lib/sway.sh"
+    geometry=$(pick_window)
     ;;
   *) echo "Usage: ${0##*/} full|region|window|stop|status" >&2; exit 1 ;;
 esac

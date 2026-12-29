@@ -42,9 +42,8 @@ case "${1:-}" in
   full) ;;
   region) geometry=$(slurp) ;;
   window)
-    geometry=$(swaymsg -t get_tree \
-      | jq -r '.. | select(.pid? and .visible?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"' \
-      | slurp)
+    . "${HOME}/.local/lib/sway.sh"
+    geometry=$(pick_window)
     ;;
   *) usage ;;
 esac
