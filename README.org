@@ -140,6 +140,9 @@ It only sets up zsh, tmux, ssh and mosh, to reach the other machines from, with 
 stock Vim as the editor. Every Termux session starts in tmux, and takes back a
 detached tmux session before opening a new one.
 
+~msh host~ opens the tmux of another machine. While a pane shows it, ~C-a~ goes to
+that tmux and ~M-a~ is the prefix of the local one.
+
 The app's own settings, ~termux.properties~, are copied rather than linked. Run
 ~make stow~ again after changing them, the file replaced is kept as
 =termux.properties~=.

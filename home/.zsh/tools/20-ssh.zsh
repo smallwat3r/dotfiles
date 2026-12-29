@@ -2,6 +2,13 @@
 
 has ssh || return
 
+# A tmux on the host puts its cursor in the title, by which the local one knows
+# that it is there (see tmux.conf). It stays when the connection ends, clear it
+# to get the local cursor and prefix back.
+_ssh_clear_title() {
+  [[ -n $TMUX && -t 1 ]] && print -n '\e]2;\a'
+}
+
 # When a host legitimately regenerates its key, ssh refuses with
 # "REMOTE HOST IDENTIFICATION HAS CHANGED". This catches that, and
 # on confirmation drops the stale known_hosts entry and reconnects,
@@ -18,11 +25,13 @@ ssh() {
   trap 'rm -f "$err"' EXIT
   { command ssh "$@" 2>&1 >&3 | tee "$err" >&2; } 3>&1
   rc=${pipestatus[1]}
+  _ssh_clear_title
   host=$(awk '/^Host key for .* has changed/ {print $4}' "$err")
   if [[ -n $host ]] && read -q "?Forget stored key for $host and reconnect? [y/N] "; then
     echo
     ssh-keygen -R "$host" && command ssh "$@"
     rc=$?
+    _ssh_clear_title
   fi
   return $rc
 }
@@ -48,9 +57,7 @@ if has mosh; then
       'perl -e "$1" 2>/dev/null; exec tmux new-session -A -D -s "$2"' \
       sh "$set_pixels" "${2:-main}"
     local rc=$?
-    # The title carries the remote cursor (see tmux.conf), clear it to get the
-    # local one back
-    print -n '\e]2;\a'
+    _ssh_clear_title
     return $rc
   }
   compdef _ssh_hosts msh
