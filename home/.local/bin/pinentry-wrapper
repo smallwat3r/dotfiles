@@ -10,6 +10,11 @@ PATH=$PATH:/opt/homebrew/bin:/usr/local/bin
 # magit, sw-claude-commit re-signing). Skipped when the socket is absent
 # so a plain emacsclient terminal still gets a working pinentry.
 #
+# The socket being there is not enough. Emacs leaves it behind when it exits,
+# and a second Emacs replaces the one of the first, so it can have nothing
+# behind it, which gpg reports as "No pinentry". pinentry-emacs connects on
+# launch and fails when nothing listens, so run it without input to find out.
+#
 # Terminals running inside Emacs (eat, vterm, term) are left out, there the
 # minibuffer prompt gets cancelled or goes unnoticed, which made pass fail
 # and git fall back to asking for a username and password. INSIDE_EMACS is
@@ -21,9 +26,10 @@ case $INSIDE_EMACS in
   *,eat* | *vterm* | *,term*) unset INSIDE_EMACS ;;
   *)
     if [ -S "${TMPDIR:-/tmp}/emacs$(id -u)/pinentry" ] \
-       && command -v pinentry-emacs >/dev/null 2>&1; then
+       && pinentry-emacs </dev/null >/dev/null 2>&1; then
       exec pinentry-emacs "$@"
     fi
+    unset INSIDE_EMACS
     ;;
 esac
 
