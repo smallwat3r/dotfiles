@@ -53,7 +53,10 @@ if has mosh; then
       ioctl(STDIN, 0x5413, $size) or exit;
       ioctl(STDIN, 0x5414, pack("S4", (unpack("S4", $size))[0, 1], (10000) x 2));
     '
-    mosh "$1" -- sh -c \
+    # mosh draws what is typed before the host answers, but only on a slow link:
+    # on a fast one each key waits for the answer. Always do it, over what is
+    # there, as inserting it moves what is on the right, such as another window
+    mosh --predict=always --predict-overwrite "$1" -- sh -c \
       'perl -e "$1" 2>/dev/null; exec tmux new-session -A -D -s "$2"' \
       sh "$set_pixels" "${2:-main}"
     local rc=$?
