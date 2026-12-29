@@ -18,7 +18,7 @@ setup() {
 
 @test "clipboard-watch: keeps the entries to the user" {
   "$WATCH" list
-  assert_equal "$(stat -c %a "$STORE")" 700
+  assert_equal "$(find "$STORE" -prune -perm 700)" "$STORE"
   rmdir "$STORE" && mkdir elsewhere && ln -s "$PWD/elsewhere" "$STORE"
   run -1 "$WATCH" list
   assert_output --partial 'is not a directory of ours'

@@ -54,7 +54,9 @@ case "$*" in
 esac
 EOS
   MAX_TABS=3 plugin aerospace
-  calls sketchybar | sed 's/ --set /\n/g' > items
+  local items
+  items=$(calls sketchybar)
+  printf '%s\n' "${items// --set /$'\n'}" > items
   assert_equal "$(grep -c 'space.*drawing=on' items)" 3
   . "$CONFIG_DIR/theme.sh"
   grep "^--set space.1 .*background.color=$COLOR_HIGHLIGHT" items

@@ -13,6 +13,7 @@ setup() {
 cd "$BATS_TEST_TMPDIR"
 focused=$(cat focused) workspace=$(cat workspace) all=$*
 exists() { grep -q "^$1 " windows; }
+edit() { sed "$1" windows > edited && mv edited windows; }
 case $1 in
   list-windows)
     case $all in
@@ -34,9 +35,9 @@ case $1 in
   list-workspaces)
     case $all in *--focused*) echo "$workspace" ;; *) cut -d' ' -f2 windows | sort -u ;; esac ;;
   focus) exists "$3" && echo "$3" > focused ;;
-  layout) sed -i "s/^\($3 [^ ]*\) .*/\1 $4/" windows ;;
-  move-node-to-workspace) sed -i "s/^$3 [^ ]*/$3 $4/" windows ;;
-  workspace) paste -sd' ' >> stdin ;;
+  layout) edit "s/^\($3 [^ ]*\) .*/\1 $4/" ;;
+  move-node-to-workspace) edit "s/^$3 [^ ]*/$3 $4/" ;;
+  workspace) paste -sd' ' - >> stdin ;;
 esac
 EOS
   echo 1 > workspace
@@ -46,7 +47,7 @@ EOS
 # Usage: windows focused-index line...
 windows() {
   printf '%s\n' "${@:2}" > windows
-  sed -n "$1{s/ .*//;p}" windows > focused
+  sed -n "$1{s/ .*//;p;}" windows > focused
 }
 
 @test "aerospace-ctl: a mark names one window, and a window has one mark" {
@@ -78,7 +79,7 @@ windows() {
 
 @test "aerospace-ctl: focuses the urgent windows, the latest first" {
   AEROSPACE_WINDOW_ID=11 "$CTL" detected --urgent
-  touch -d '1 minute ago' "$STATE/urgent/11"
+  touch -t 200001010000 "$STATE/urgent/11"
   AEROSPACE_WINDOW_ID=12 "$CTL" detected --urgent --mark m
   assert_equal "$("$CTL" urgent)" $'12\n11'
   "$CTL" focus-urgent

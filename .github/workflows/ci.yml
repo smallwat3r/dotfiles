@@ -28,3 +28,19 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y bats jq ripgrep stow webp zsh
       - run: make test
+
+  # What runs on a Mac, with its own tools rather than the GNU ones
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # By its path, bootstrap.sh starts under the bash 3.2 of macOS
+      - run: /bin/bash -n bootstrap.sh
+      - run: brew install bash bats-core webp
+      - run: make test TESTS="tests/macos tests/lib/img.bats $(echo tests/bin/img-*.bats)"

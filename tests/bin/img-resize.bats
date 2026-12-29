@@ -7,9 +7,9 @@ setup() {
   head -c 4096 /dev/zero > 'a b.png'
   stub magick <<'EOS'
 if [ "$1" = identify ]; then
-  [ "$(stat -c %s "${!#}")" = 4096 ] && printf 800x600 || printf 400x300
+  [ "$(wc -c < "${!#}")" -eq 4096 ] && printf 800x600 || printf 400x300
 else
-  truncate -s 1024 "${!#}"
+  head -c 1024 /dev/zero > "${!#}"
 fi
 EOS
 }

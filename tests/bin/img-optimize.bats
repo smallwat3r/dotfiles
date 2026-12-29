@@ -18,9 +18,9 @@ noise() {
 @test "img-optimize: makes a WebP smaller" {
   noise 100 big.webp
   local before
-  before=$(stat -c %s big.webp)
+  before=$(wc -c < big.webp)
   "$BIN/img-optimize" big.webp
-  [ "$(stat -c %s big.webp)" -lt "$before" ]
+  [ "$(wc -c < big.webp)" -lt "$before" ]
 }
 
 @test "img-optimize: keeps a WebP that would get bigger" {
@@ -43,8 +43,8 @@ noise() {
 @test "img-optimize: takes the size a PNG or a JPEG ends up with" {
   head -c 4000 /dev/zero | tee a.PNG > b.jpeg
   stub pngquant 'exit 99'
-  stub optipng 'truncate -s 1000 "${!#}"'
-  stub jpegoptim 'truncate -s 3000 "${!#}"'
+  stub optipng 'head -c 1000 /dev/zero > "${!#}"'
+  stub jpegoptim 'head -c 3000 /dev/zero > "${!#}"'
   run -0 "$BIN/img-optimize" a.PNG b.jpeg
   assert_output 'PNG: a.PNG (4.0K -> 1000, 75% reduction)
 JPEG: b.jpeg (4.0K -> 3.0K, 25% reduction)'
