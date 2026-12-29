@@ -64,14 +64,21 @@ open_path() {
 
 clip() { wl-copy; }
 
-# Empty the clipboard. clip_clear passes on its second argument.
-clip_wipe() { wl-copy --clear; }
+# Empty the clipboard, given the content of a copy only if it still holds it
+# Usage: clip_wipe [content]
+clip_wipe() {
+    [[ -z ${1:-} || $(wl-paste --no-newline --type text) == "$1" ]] || return 0
+    wl-copy --clear
+}
 
-# Copy content and auto-clear after delay
+# Copy a secret and clear it after a delay, unless something else was copied
+# since
 # Usage: echo "secret" | clip_secure [delay]
 clip_secure() {
-    clip
-    clip_clear "${1:-45}"
+    local content
+    content=$(cat)
+    printf '%s' "$content" | clip
+    clip_clear "${1:-45}" "$content"
 }
 
 # Clipboard history manager, with cliphist's list and decode
