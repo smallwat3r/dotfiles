@@ -17,3 +17,10 @@ setup() { common_setup; }
   ' "$ROOT/home/.config/kanshi/config"
   assert_output ''
 }
+
+# pkill -x compares with the 15 characters the kernel keeps of a name
+@test "sway: finds the programs it restarts on a reload" {
+  run -0 awk '$1 == "exec_always" && $2 == "$restart" && length($3) > 15 { print $3 }' \
+    "$ROOT"/home/.config/sway/config.d/*.conf
+  assert_output ''
+}
