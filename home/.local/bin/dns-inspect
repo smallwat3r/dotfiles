@@ -13,17 +13,37 @@ fi
 
 domain=$1
 
-echo "=== DNS Records ==="
-ns=$(dig @8.8.8.8 "$domain" ns +short +time="$TIMEOUT" | head -n1)
-if [[ -n $ns ]]; then
-  # ANY queries are refused or minimised by most servers (RFC 8482),
-  # so query the useful record types explicitly
-  for type in A AAAA CNAME MX TXT NS; do
-    dig @"$ns" "$domain" "$type" +noall +answer +time="$TIMEOUT"
+# A name server of the zone the domain is in, for a subdomain that is the zone of
+# a parent. An alias answers with the servers of its target, hence the check of
+# the name.
+nameserver() {
+  local zone=${1%.} ns
+  while [[ $zone == *.* ]]; do
+    ns=$(dig @8.8.8.8 "$zone" ns +noall +answer +time="$TIMEOUT" |
+      awk -v name="$zone." '
+        !ns && tolower($1) == tolower(name) && $4 == "NS" { ns = $5 }
+        END { print ns }') || true
+    if [[ -n $ns ]]; then
+      echo "$ns"
+      return
+    fi
+    zone=${zone#*.}
   done
+  return 1
+}
+
+echo "=== DNS Records ==="
+server=()
+if ns=$(nameserver "$domain"); then
+  server=("@$ns")
 else
-  echo "No nameserver found"
+  echo "No nameserver found, asking the default resolver"
 fi
+# ANY queries are refused or minimised by most servers (RFC 8482),
+# so query the useful record types explicitly
+for type in A AAAA CNAME MX TXT NS; do
+  dig "${server[@]}" "$domain" "$type" +noall +answer +time="$TIMEOUT"
+done
 
 echo ""
 echo "=== Ping Test ==="
