@@ -44,10 +44,11 @@ __prompt_precmd() {
   local gstatus branch dirty root paused
 
   # untracked files are not scanned, that walk dominates in big repos,
-  # so dirty only reflects tracked changes
+  # so dirty only reflects tracked changes. fsmonitor is a command that the
+  # config of the repo can set, never run it for a mere cd
   gstatus=$(
     GIT_OPTIONAL_LOCKS=0 \
-    git status --porcelain=v2 -b --untracked-files=no \
+    git -c core.fsmonitor=false status --porcelain=v2 -b --untracked-files=no \
       --no-ahead-behind 2>/dev/null
   ) || return
 

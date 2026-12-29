@@ -46,6 +46,11 @@
 [gpg]
 	program = gpg-git                   # YubiKey when plugged in, on-disk key otherwise
 
+# Safety
+
+[safe]
+	bareRepository = explicit           # Ignore bare repos inside a clone, their config can run commands
+
 # Workflow
 
 [fetch]
