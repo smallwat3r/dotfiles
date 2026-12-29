@@ -145,7 +145,8 @@
 	init-empty = "!f() { git init && git commit --allow-empty --allow-empty-message --message ''; }; f"
 	l = log
 	last-commit-msg = log -1 --format=%s
-	ours = "!f() { git co --ours $@ && git add $@; }; f"
+	# git runs these from the top of the repo, GIT_PREFIX is where it was called
+	ours = "!f() { for p; do git checkout --ours -- \"$GIT_PREFIX$p\" && git add -- \"$GIT_PREFIX$p\" || return; done; }; f"
 	p = push
 	pause = "commit --no-verify -a -m \"PAUSED: Use 'git resume' to continue working.\""
 	pu = pull
@@ -155,7 +156,7 @@
 	rhr = "!f() { git reset --hard origin/$(git branch --show-current); }; f"
 	s = status
 	ss = status --short
-	theirs = "!f() { git co --theirs $@ && git add $@; }; f"
+	theirs = "!f() { for p; do git checkout --theirs -- \"$GIT_PREFIX$p\" && git add -- \"$GIT_PREFIX$p\" || return; done; }; f"
 
 # Conditional includes
 
