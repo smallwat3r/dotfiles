@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Write the font of the palette to stdout with the Nerd Font symbols in it.
+# Termux only takes a single font file, and has no fallback for the icons.
+# Runs where both fonts are installed, for Termux to fetch the result:
+#   ssh <host> dotfiles/theme/termux-font > ~/.termux/font.ttf
+# Usage: termux-font [family]
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+
+# shellcheck source=/dev/null
+. ./palette
+# shellcheck disable=SC2154  # assigned by the palette
+family=${1:-$font}
+
+if [[ -t 1 ]]; then
+  echo 'The font goes to stdout, redirect it to a file' >&2
+  exit 1
+fi
+
+# fc-match falls back to another family when the one asked for is missing
+font_file() {
+  local match
+  match=$(fc-match -f '%{family}\t%{file}' "$1:style=Regular")
+  if [[ ,${match%%$'\t'*}, != *,"$1",* ]]; then
+    echo "Font not installed: $1" >&2
+    return 1
+  fi
+  echo "${match#*$'\t'}"
+}
+text=$(font_file "$family")
+symbols=$(font_file 'Symbols Nerd Font Mono')
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fontforge -quiet -lang=py -c '
+import sys
+import fontforge
+import psMat
+
+text_file, symbols_file, output = sys.argv[1:]
+font = fontforge.open(text_file)
+symbols = fontforge.open(symbols_file)
+symbols.em = font.em
+cell = font["M"].width
+middle = (font.ascent - font.descent) / 2
+
+# Icons are as wide as the em, shrink them to a cell
+for glyph in symbols.glyphs():
+    if glyph.unicode < 0 or not glyph.width:
+        continue
+    scale = cell / glyph.width
+    left, bottom, right, top = glyph.boundingBox()
+    glyph.transform(psMat.compose(
+        psMat.scale(scale),
+        psMat.translate(0, middle - scale * (bottom + top) / 2)))
+    glyph.width = cell
+
+# Only adds the characters the font does not have
+font.mergeFonts(symbols)
+font.generate(output)
+' "$text" "$symbols" "$tmp/font.ttf" >&2
+
+cat "$tmp/font.ttf"
