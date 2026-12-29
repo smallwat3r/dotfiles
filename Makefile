@@ -163,12 +163,16 @@ theme: ## Regenerate app colour and font configs from theme/palette and reload s
 
 lint: ## Syntax-check all shell scripts (shellcheck + zsh -n)
 	@grep -rlE '^#!.*\b(ba)?sh$$' bootstrap.sh home root macos theme | xargs shellcheck
-	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh tests/*.bats tests/*.bash
+	@shellcheck home/.local/lib/*.sh macos/.local/lib/*.sh \
+		tests/*.bash tests/*/*.bash tests/*/*.bats
 	@printf '%s\0' $(ZSH_FILES) | xargs -0 -n1 zsh -n
 	@echo '$(SUCCESS)*** Lint passed$(SGR0)'
 
-test: ## Test the scripts (bats, git, jq, zsh and the WebP tools)
-	@bats tests
+# Such as make test TESTS=tests/zsh
+TESTS := tests
+
+test: ## Test the scripts with bats, all of them or those in TESTS
+	@BATS_TEST_TIMEOUT=60 bats --print-output-on-failure --recursive $(TESTS)
 
 _dirs:
 	@install -d -m 700 ~/.ssh
