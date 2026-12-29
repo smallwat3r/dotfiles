@@ -25,6 +25,7 @@ __syntax_hl_known() {
 
 __syntax_hl() {
   emulate -L zsh
+  setopt extended_glob  # for the # that repeats [[:space:]]
 
   # Skip if buffer unchanged (redraws without edits).
   [[ $BUFFER == "${__syntax_hl_prev-}" ]] && return
